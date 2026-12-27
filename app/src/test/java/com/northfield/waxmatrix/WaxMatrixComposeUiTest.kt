@@ -47,14 +47,12 @@ class WaxMatrixComposeUiTest {
         composeRule.onNodeWithTag("goldmine_media_badge_value").assertTextContains("G+", substring = true)
 
         composeRule.onNodeWithTag("btn_open_settings").performClick()
-        composeRule.waitUntilExactlyOneExists(hasTestTag("switch_debug_pro_preview"), timeoutMillis = 10_000)
-        composeRule.mainClock.advanceTimeBy(400)
-        composeRule.waitForIdle()
+        composeRule.waitUntilExactlyOneExists(hasTestTag("switch_debug_pro_preview"), timeoutMillis = 5_000)
         composeRule.onNodeWithTag("switch_debug_pro_preview").performScrollTo().performClick()
-        composeRule.waitUntilExactlyOneExists(hasTestTag("switch_debug_pro_preview") and isOn(), timeoutMillis = 10_000)
+        composeRule.waitUntilExactlyOneExists(hasTestTag("switch_debug_pro_preview") and isOn(), timeoutMillis = 5_000)
         composeRule.onNodeWithTag("switch_debug_pro_preview").assertIsOn()
         composeRule.onNodeWithTag("btn_close_settings").performScrollTo().performClick()
-        composeRule.waitUntilExactlyOneExists(hasTestTag("btn_pro_badge") and hasText("PRO"), timeoutMillis = 10_000)
+        composeRule.waitUntilExactlyOneExists(hasTestTag("btn_pro_badge") and hasText("PRO"), timeoutMillis = 5_000)
 
         composeRule.onNodeWithTag("btn_pro_badge").assertTextContains("PRO")
     }
