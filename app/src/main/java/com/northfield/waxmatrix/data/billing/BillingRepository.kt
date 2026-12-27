@@ -107,15 +107,18 @@ class PlayBillingRepository(
     private val productDetailsMap = mutableMapOf<String, ProductDetails>()
     private var billingClient: BillingClient? = null
     private var isConnecting = false
+    @Volatile
+    private var userModifiedDebugPreview = false
 
     override fun start() {
         scope.launch {
             val prefs = preferencesStore.snapshot()
             _state.update { current ->
+                val effectiveDebug = if (userModifiedDebugPreview) current.debugProPreview else prefs.debugProPreview
                 current.copy(
-                    debugProPreview = prefs.debugProPreview,
+                    debugProPreview = effectiveDebug,
                     activeProductId = prefs.activeBillingProductId,
-                    isPro = prefs.debugProPreview || prefs.activeBillingProductId != null,
+                    isPro = effectiveDebug || prefs.activeBillingProductId != null,
                 )
             }
         }
@@ -183,6 +186,7 @@ class PlayBillingRepository(
     }
 
     override fun setDebugProPreview(enabled: Boolean) {
+        userModifiedDebugPreview = true
         _state.update { current ->
             current.copy(
                 debugProPreview = enabled,
