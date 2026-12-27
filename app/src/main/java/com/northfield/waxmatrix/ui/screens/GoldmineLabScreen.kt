@@ -246,6 +246,7 @@ private fun GradeSubBadge(
                     fontSize = MaterialTheme.typography.titleSmall.fontSize,
                     color = MaterialTheme.colorScheme.onSurface,
                 ),
+                modifier = Modifier.testTag("${testTag}_value"),
             )
         }
     }

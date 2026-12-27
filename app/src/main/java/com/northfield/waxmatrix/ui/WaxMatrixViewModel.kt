@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -99,7 +100,7 @@ class WaxMatrixViewModel(
     private val bannerState = MutableStateFlow<String?>(null)
 
     private val vaultCoreFlow = combine(
-        dao.observeAll(),
+        dao.observeAll().onStart { emit(emptyList()) },
         searchState,
         filterState,
         pendingDeleteState,
@@ -126,7 +127,7 @@ class WaxMatrixViewModel(
     private val topFlow = combine(
         navState,
         showSettingsState,
-        preferencesStore.preferencesFlow,
+        preferencesStore.preferencesFlow.onStart { emit(WaxPreferences()) },
         deckState,
         labState,
     ) { dest, showSettings, prefs, deck, lab ->
@@ -157,10 +158,14 @@ class WaxMatrixViewModel(
         viewModelScope.launch {
             val prefs = preferencesStore.snapshot()
             deckState.update { current ->
-                current.copy(
-                    selectedRing = prefs.selectedRingProfile,
-                    parseResult = DeadwaxMatrixParser.parse(current.sideAInput, current.sideBInput, prefs.selectedRingProfile),
-                )
+                if (current.sideAInput.isNotBlank() || current.artist.isNotBlank()) {
+                    current
+                } else {
+                    current.copy(
+                        selectedRing = prefs.selectedRingProfile,
+                        parseResult = DeadwaxMatrixParser.parse(current.sideAInput, current.sideBInput, prefs.selectedRingProfile),
+                    )
+                }
             }
             cloudSyncRepository.refreshAuthState()
         }

@@ -8,7 +8,6 @@ import com.northfield.waxmatrix.data.local.CrateRecordDao
 import com.northfield.waxmatrix.data.local.CrateRecordEntity
 import com.northfield.waxmatrix.data.local.PreferencesStore
 import com.northfield.waxmatrix.data.sync.CloudCrateSyncRepository
-import com.northfield.waxmatrix.domain.CrateRecord
 import com.northfield.waxmatrix.domain.CrateSanitizer
 import com.northfield.waxmatrix.domain.CrateValuationCalculator
 import com.northfield.waxmatrix.domain.SamplePressingCatalog

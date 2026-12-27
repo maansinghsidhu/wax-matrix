@@ -183,19 +183,19 @@ class PlayBillingRepository(
     }
 
     override fun setDebugProPreview(enabled: Boolean) {
+        _state.update { current ->
+            current.copy(
+                debugProPreview = enabled,
+                isPro = enabled || current.activeProductId != null,
+                statusMessage = if (enabled) {
+                    "Debug/Test Pro Preview enabled locally."
+                } else {
+                    "Debug/Test Pro Preview turned off."
+                },
+            )
+        }
         scope.launch {
             preferencesStore.setDebugProPreview(enabled)
-            _state.update { current ->
-                current.copy(
-                    debugProPreview = enabled,
-                    isPro = enabled || current.activeProductId != null,
-                    statusMessage = if (enabled) {
-                        "Debug/Test Pro Preview enabled locally."
-                    } else {
-                        "Debug/Test Pro Preview turned off."
-                    },
-                )
-            }
         }
     }
 
