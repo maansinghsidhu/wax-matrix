@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -157,7 +158,7 @@ private fun PresetChip(
 ) {
     Surface(
         modifier = Modifier
-            .height(48.dp)
+            .heightIn(min = 48.dp)
             .testTag(testTag)
             .clickable(onClick = onClick)
             .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(12.dp)),
@@ -246,7 +247,7 @@ private fun ScratchpadCard(
                 onClick = onDecodeClick,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("btn_decode_matrix"),
             ) {
                 Text(stringResource(R.string.btn_decode_runout))
@@ -266,7 +267,7 @@ private fun MatrixVerdictCard(
         PressingVerdict.FIRST_PRESS_CANDIDATE -> MaterialTheme.colorScheme.secondary
         PressingVerdict.EARLY_REPRESS -> MaterialTheme.colorScheme.primary
         PressingVerdict.REISSUE_OR_CLUB -> MaterialTheme.colorScheme.error
-        PressingVerdict.UNCONFIRMED -> MaterialTheme.colorScheme.outline
+        PressingVerdict.UNCONFIRMED -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
     Surface(
@@ -361,7 +362,7 @@ private fun VerdictActionRow(
         Button(
             onClick = onSaveToVault,
             modifier = Modifier
-                .height(48.dp)
+                .heightIn(min = 48.dp)
                 .testTag("btn_save_to_crate"),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
@@ -373,7 +374,7 @@ private fun VerdictActionRow(
         OutlinedButton(
             onClick = onOpenGrader,
             modifier = Modifier
-                .height(48.dp)
+                .heightIn(min = 48.dp)
                 .testTag("btn_send_to_grader"),
         ) {
             Text(stringResource(R.string.btn_grade_condition))
@@ -395,7 +396,10 @@ private fun MetricLine(label: String, value: String) {
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = FontWeight.Medium,
+                fontFeatureSettings = "tnum",
+            ),
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(0.64f),
         )

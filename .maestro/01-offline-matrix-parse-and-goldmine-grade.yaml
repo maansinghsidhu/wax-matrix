@@ -1,0 +1,50 @@
+appId: com.northfield.waxmatrix
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "turntable_platter_dial"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "btn_decode_matrix"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "input_side_a"
+- inputText: "XLP-47324-1A CTH"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "btn_decode_matrix"
+    direction: DOWN
+- tapOn:
+    id: "btn_decode_matrix"
+- scrollUntilVisible:
+    element:
+      text: ".*Columbia.*"
+    direction: DOWN
+    centerElement: true
+- assertVisible:
+    text: ".*Columbia.*"
+- takeScreenshot: "01-matrix-decoded"
+- tapOn:
+    id: "nav_grader"
+- extendedWaitUntil:
+    visible:
+      id: "goldmine_overall_grade"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "defect_AUDIBLE_SCRATCH"
+    direction: DOWN
+- tapOn:
+    id: "defect_AUDIBLE_SCRATCH"
+- scrollUntilVisible:
+    element:
+      id: "goldmine_media_badge_value"
+    direction: UP
+- assertVisible:
+    text: ".*G\\+.*"
+- takeScreenshot: "01-goldmine-graded"

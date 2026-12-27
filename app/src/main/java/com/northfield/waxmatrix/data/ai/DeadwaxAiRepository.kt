@@ -150,8 +150,18 @@ class FirebaseDeadwaxAiRepository(
     }
 
     private fun loadScaledBitmap(uri: Uri): Bitmap? = runCatching {
+        val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         context.contentResolver.openInputStream(uri)?.use { stream ->
-            val decoded = BitmapFactory.decodeStream(stream) ?: return null
+            BitmapFactory.decodeStream(stream, null, boundsOpts)
+        }
+        val rawMax = max(boundsOpts.outWidth, boundsOpts.outHeight)
+        var sampleSize = 1
+        while (rawMax / sampleSize > 2048) {
+            sampleSize *= 2
+        }
+        val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+        context.contentResolver.openInputStream(uri)?.use { stream ->
+            val decoded = BitmapFactory.decodeStream(stream, null, decodeOpts) ?: return null
             val maxDim = max(decoded.width, decoded.height)
             if (maxDim <= 1024) {
                 decoded

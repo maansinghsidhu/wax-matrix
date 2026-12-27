@@ -7,7 +7,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -26,6 +28,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -35,6 +38,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -167,28 +171,29 @@ private fun PlatterCanvasBox(
     val accentTerracotta = MaterialTheme.colorScheme.primaryContainer
     val surfaceColor = MaterialTheme.colorScheme.surface
     val dialCd = stringResource(R.string.cd_turntable_dial, selectedRing.label)
+    val currentRing by rememberUpdatedState(selectedRing)
+    val currentOnSnap by rememberUpdatedState(onRingSnap)
 
     Box(
         modifier = Modifier
-            .size(228.dp)
+            .size(196.dp)
             .testTag("turntable_platter_dial")
             .semantics { contentDescription = dialCd }
-            .pointerInput(selectedRing) {
+            .pointerInput(Unit) {
                 detectTapGestures { offset ->
                     val snapped = angleToNearestRing(Offset(size.width / 2f, size.height / 2f), offset)
-                    if (snapped != selectedRing) onRingSnap(snapped)
+                    if (snapped != currentRing) currentOnSnap(snapped)
                 }
             }
-            .pointerInput(selectedRing) {
-                detectDragGestures { change, _ ->
-                    change.consume()
-                    val snapped = angleToNearestRing(Offset(size.width / 2f, size.height / 2f), change.position)
-                    if (snapped != selectedRing) onRingSnap(snapped)
-                }
+            .pointerInput(Unit) {
+                handlePlatterScrubGesture(
+                    currentRing = { currentRing },
+                    onRingSnap = { currentOnSnap(it) },
+                )
             },
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(modifier = Modifier.size(224.dp)) {
+        Canvas(modifier = Modifier.size(192.dp)) {
             drawPlatterGroovesAndRings(
                 selectedRing = selectedRing,
                 animatedAngle = animatedAngle,
@@ -197,6 +202,38 @@ private fun PlatterCanvasBox(
                 surfaceColor = surfaceColor,
                 primaryColor = primaryColor,
             )
+        }
+    }
+}
+
+private suspend fun PointerInputScope.handlePlatterScrubGesture(
+    currentRing: () -> PressingRingProfile,
+    onRingSnap: (PressingRingProfile) -> Unit,
+) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        var decided = false
+        var tracking = true
+        while (tracking) {
+            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+            if (change == null || !change.pressed) {
+                tracking = false
+            } else {
+                if (!decided) {
+                    val dx = abs(change.position.x - down.position.x)
+                    val dy = abs(change.position.y - down.position.y)
+                    if (dx > viewConfiguration.touchSlop || dy > viewConfiguration.touchSlop) {
+                        decided = true
+                        tracking = dx >= dy * 0.75f
+                    }
+                }
+                if (decided && tracking) {
+                    change.consume()
+                    val center = Offset(size.width / 2f, size.height / 2f)
+                    val snapped = angleToNearestRing(center, change.position)
+                    if (snapped != currentRing()) onRingSnap(snapped)
+                }
+            }
         }
     }
 }
@@ -286,7 +323,7 @@ private fun RingDetentChipStrip(
             val selected = profile == selectedRing
             Surface(
                 modifier = Modifier
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("ring_chip_${profile.name}")
                     .clickable { if (profile != selectedRing) onSelect(profile) }
                     .border(
