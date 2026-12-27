@@ -13,10 +13,9 @@ if (file("google-services.json").exists()) {
 }
 
 val keystorePropsFile = rootProject.file("keystore.properties")
-val keystoreProps = Properties().apply {
-    if (keystorePropsFile.exists()) {
-        keystorePropsFile.inputStream().use { load(it) }
-    }
+val keystoreProps = Properties()
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.inputStream().use { keystoreProps.load(it) }
 }
 
 val envKeystorePath = System.getenv("PLAY_KEYSTORE_PATH")
@@ -24,23 +23,21 @@ val envKeystorePassword = System.getenv("PLAY_KEYSTORE_PASSWORD")
 val envKeyAlias = System.getenv("PLAY_KEY_ALIAS")
 val envKeyPassword = System.getenv("PLAY_KEY_PASSWORD")
 
-val resolvedKeystoreFile = when {
-    !envKeystorePath.isNullOrBlank() -> {
-        val localFile = file(envKeystorePath)
-        if (localFile.exists()) localFile else rootProject.file(envKeystorePath)
-    }
-    keystoreProps.getProperty("storeFile") != null -> rootProject.file(keystoreProps.getProperty("storeFile"))
-    else -> null
+val propStoreFile = keystoreProps.getProperty("storeFile")
+val resolvedKeystoreFile = if (!envKeystorePath.isNullOrBlank()) {
+    file(envKeystorePath).let { if (it.exists()) it else rootProject.file(envKeystorePath) }
+} else if (propStoreFile != null) {
+    rootProject.file(propStoreFile)
+} else {
+    null
 }
 
 val resolvedStorePassword = envKeystorePassword ?: keystoreProps.getProperty("storePassword")
 val resolvedKeyAlias = envKeyAlias ?: keystoreProps.getProperty("keyAlias")
 val resolvedKeyPassword = envKeyPassword ?: keystoreProps.getProperty("keyPassword")
 
-val hasReleaseSigning = resolvedKeystoreFile?.exists() == true &&
-    !resolvedStorePassword.isNullOrBlank() &&
-    !resolvedKeyAlias.isNullOrBlank() &&
-    !resolvedKeyPassword.isNullOrBlank()
+val hasPasswords = !resolvedStorePassword.isNullOrBlank() && !resolvedKeyPassword.isNullOrBlank()
+val hasReleaseSigning = (resolvedKeystoreFile?.exists() == true) && hasPasswords && !resolvedKeyAlias.isNullOrBlank()
 
 android {
     namespace = "com.northfield.waxmatrix"

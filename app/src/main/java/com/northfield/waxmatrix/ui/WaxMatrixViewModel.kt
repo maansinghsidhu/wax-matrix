@@ -1,6 +1,5 @@
 package com.northfield.waxmatrix.ui
 
-import android.app.Activity
 import android.content.Context
 import android.net.Uri
 import androidx.glance.appwidget.updateAll
@@ -29,6 +28,7 @@ import com.northfield.waxmatrix.domain.GoldmineResult
 import com.northfield.waxmatrix.domain.MatrixParseResult
 import com.northfield.waxmatrix.domain.PressingRingProfile
 import com.northfield.waxmatrix.domain.PressingVerdict
+import com.northfield.waxmatrix.domain.SamplePressingCatalog
 import com.northfield.waxmatrix.domain.VinylDefect
 import com.northfield.waxmatrix.ui.components.WaxDestination
 import com.northfield.waxmatrix.widget.NowSpinningGlanceWidget
@@ -102,25 +102,25 @@ class WaxMatrixViewModel(
     private val exportArtifactsState = MutableStateFlow<Triple<Uri?, Uri?, String?>>(Triple(null, null, null))
     private val bannerState = MutableStateFlow<String?>(null)
 
-    private val allRecordsFlow = dao.observeAll()
     private val vaultCoreFlow = combine(
-        allRecordsFlow,
+        dao.observeAll(),
         searchState,
         filterState,
         pendingDeleteState,
         exportArtifactsState,
     ) { entities, query, filter, pendingDelete, exports ->
         val domainList = entities.map { it.toDomain() }
+        val q = query.trim()
         val filtered = domainList.filter { rec ->
-            val matchesFilter = filter == null || rec.pressingVerdict == filter
-            val q = query.trim()
-            val matchesQuery = q.isBlank() ||
-                rec.artist.contains(q, ignoreCase = true) ||
-                rec.albumTitle.contains(q, ignoreCase = true) ||
-                rec.catalogNumber.contains(q, ignoreCase = true) ||
-                rec.sideAMatrix.contains(q, ignoreCase = true) ||
-                rec.pressingPlant.contains(q, ignoreCase = true)
-            matchesFilter && matchesQuery
+            (filter == null || rec.pressingVerdict == filter) &&
+                (
+                    q.isBlank() ||
+                        rec.artist.contains(q, ignoreCase = true) ||
+                        rec.albumTitle.contains(q, ignoreCase = true) ||
+                        rec.catalogNumber.contains(q, ignoreCase = true) ||
+                        rec.sideAMatrix.contains(q, ignoreCase = true) ||
+                        rec.pressingPlant.contains(q, ignoreCase = true)
+                    )
         }
         CrateVaultUiState(
             searchQuery = query,
@@ -162,11 +162,7 @@ class WaxMatrixViewModel(
             cloudSync = sync,
             bannerMessage = banner ?: billing.statusMessage ?: sync.statusMessage,
         )
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = WaxMatrixUiState(),
-    )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WaxMatrixUiState())
 
     init {
         viewModelScope.launch {
@@ -174,165 +170,151 @@ class WaxMatrixViewModel(
             deckState.update { current ->
                 current.copy(
                     selectedRing = prefs.selectedRingProfile,
-                    parseResult = DeadwaxMatrixParser.parse(
-                        current.sideAInput,
-                        current.sideBInput,
-                        prefs.selectedRingProfile,
-                    ),
+                    parseResult = DeadwaxMatrixParser.parse(current.sideAInput, current.sideBInput, prefs.selectedRingProfile),
                 )
             }
             cloudSyncRepository.refreshAuthState()
         }
     }
 
-    fun selectDestination(dest: WaxDestination) {
-        navState.value = dest
-    }
-
-    fun setSettingsSheetVisible(visible: Boolean) {
-        showSettingsState.value = visible
-    }
-
-    fun updateArtist(value: String) {
-        deckState.update { it.copy(artist = value.take(120)) }
-    }
-
-    fun updateAlbumTitle(value: String) {
-        deckState.update { it.copy(albumTitle = value.take(120)) }
-    }
-
-    fun updateSideA(value: String) {
-        deckState.update { current ->
-            val clipped = value.take(140)
-            current.copy(
-                sideAInput = clipped,
-                parseResult = DeadwaxMatrixParser.parse(clipped, current.sideBInput, current.selectedRing),
-            )
+    fun dispatch(action: WaxAction) {
+        when (action) {
+            is WaxAction.SelectDestination -> navState.value = action.destination
+            is WaxAction.SetSettingsVisible -> showSettingsState.value = action.visible
+            is WaxAction.UpdateArtist -> deckState.update { it.copy(artist = action.value.take(120)) }
+            is WaxAction.UpdateAlbum -> deckState.update { it.copy(albumTitle = action.value.take(120)) }
+            is WaxAction.UpdateSideA -> updateSideInput(sideA = action.value.take(140), sideB = null)
+            is WaxAction.UpdateSideB -> updateSideInput(sideA = null, sideB = action.value.take(140))
+            is WaxAction.SelectRing -> selectRing(action.ring)
+            is WaxAction.ApplyPreset -> applyPreset(action)
+            WaxAction.DecodeMatrix -> updateSideInput(sideA = null, sideB = null)
+            is WaxAction.UpdateBaseMintValue -> updateBaseMint(action.raw)
+            is WaxAction.ToggleDefect -> toggleDefect(action.defect)
+            is WaxAction.SelectPhoto -> labState.update { it.copy(selectedPhotoUri = action.uri, aiError = null) }
+            WaxAction.RunAiScan -> runDeadwaxAiScan()
+            WaxAction.ApplyAiScanToDeck -> applyAiScanToDeck()
+            is WaxAction.SavePressing -> savePressing(action.context, action.openVaultAfter)
+            is WaxAction.SeedSampleCrate -> seedSampleCrate(action.context)
+            is WaxAction.UpdateSearch -> searchState.value = action.query
+            is WaxAction.UpdateFilter -> filterState.value = action.verdict
+            is WaxAction.PinNowSpinning -> pinNowSpinning(action.record, action.context)
+            is WaxAction.RequestDelete -> pendingDeleteState.value = action.record
+            WaxAction.DismissDelete -> pendingDeleteState.value = null
+            is WaxAction.ConfirmDelete -> confirmDelete(action.context)
+            WaxAction.ExportCsv -> exportCsv()
+            WaxAction.PreviewPlainText -> previewPlainText()
+            WaxAction.DismissPlainText -> exportArtifactsState.update { it.copy(third = null) }
+            WaxAction.GeneratePdf -> generateProPdf()
+            WaxAction.ClearExportUris -> exportArtifactsState.update { Triple(null, null, it.third) }
+            is WaxAction.ImportCsv -> importCsv(action.csvText, action.context)
+            is WaxAction.LaunchPurchase -> billingRepository.launchPurchase(action.activity, action.productId)
+            WaxAction.RestorePurchases -> billingRepository.restorePurchases()
+            is WaxAction.ToggleDebugPro -> billingRepository.setDebugProPreview(action.enabled)
+            is WaxAction.ToggleDynamicColor -> viewModelScope.launch { preferencesStore.setUseDynamicColor(action.enabled) }
+            is WaxAction.SignInGoogle -> viewModelScope.launch { cloudSyncRepository.signInWithGoogle(action.context) }
+            WaxAction.SignOutCloud -> viewModelScope.launch { cloudSyncRepository.signOut() }
+            is WaxAction.SyncCloud -> syncCloud(action.context)
+            is WaxAction.RefreshWidget -> refreshWidget(action.context)
+            WaxAction.ClearBanner -> clearBanner()
         }
     }
 
-    fun updateSideB(value: String) {
-        deckState.update { current ->
-            val clipped = value.take(140)
-            current.copy(
-                sideBInput = clipped,
-                parseResult = DeadwaxMatrixParser.parse(current.sideAInput, clipped, current.selectedRing),
-            )
+    fun handleIncomingShareText(sharedText: String) {
+        val cleaned = sharedText.trim().take(240)
+        if (cleaned.isBlank()) return
+        if (cleaned.contains("discogs.com", ignoreCase = true) || cleaned.startsWith("http")) {
+            val slug = cleaned.substringAfterLast('/').replace('-', ' ').take(80)
+            deckState.update { it.copy(albumTitle = slug) }
+            bannerState.value = "Imported Discogs link metadata into Matrix Scratchpad."
+        } else {
+            updateSideInput(sideA = cleaned, sideB = null)
+            bannerState.value = "Imported shared runout matrix into Side A."
+        }
+        navState.value = WaxDestination.DECK
+    }
+
+    fun handleIncomingShareImage(imageUri: Uri) {
+        labState.update { it.copy(selectedPhotoUri = imageUri, aiError = null) }
+        navState.value = WaxDestination.GRADER
+        bannerState.value = "Loaded shared photo into Deadwax Photo Scanner."
+    }
+
+    private fun updateSideInput(sideA: String?, sideB: String?) {
+        deckState.update { cur ->
+            val a = sideA ?: cur.sideAInput
+            val b = sideB ?: cur.sideBInput
+            cur.copy(sideAInput = a, sideBInput = b, parseResult = DeadwaxMatrixParser.parse(a, b, cur.selectedRing))
         }
     }
 
-    fun selectRingProfile(ring: PressingRingProfile) {
-        deckState.update { current ->
-            current.copy(
-                selectedRing = ring,
-                parseResult = DeadwaxMatrixParser.parse(current.sideAInput, current.sideBInput, ring),
-            )
+    private fun selectRing(ring: PressingRingProfile) {
+        deckState.update { cur ->
+            cur.copy(selectedRing = ring, parseResult = DeadwaxMatrixParser.parse(cur.sideAInput, cur.sideBInput, ring))
         }
-        viewModelScope.launch {
-            preferencesStore.setSelectedRingProfile(ring)
-        }
+        viewModelScope.launch { preferencesStore.setSelectedRingProfile(ring) }
     }
 
-    fun applyQuickPreset(
-        artist: String,
-        album: String,
-        sideA: String,
-        sideB: String,
-        ring: PressingRingProfile,
-        baseMintUsd: Double,
-    ) {
+    private fun applyPreset(preset: WaxAction.ApplyPreset) {
         deckState.value = MatrixDeckUiState(
-            artist = artist,
-            albumTitle = album,
-            sideAInput = sideA,
-            sideBInput = sideB,
-            selectedRing = ring,
-            parseResult = DeadwaxMatrixParser.parse(sideA, sideB, ring),
+            artist = preset.artist,
+            albumTitle = preset.album,
+            sideAInput = preset.sideA,
+            sideBInput = preset.sideB,
+            selectedRing = preset.ring,
+            parseResult = DeadwaxMatrixParser.parse(preset.sideA, preset.sideB, preset.ring),
         )
-        updateBaseMintValue(baseMintUsd.toInt().toString())
-        bannerState.value = "Loaded pressing preset: $artist — $album"
+        updateBaseMint(preset.baseMintUsd.toInt().toString())
+        bannerState.value = "Loaded pressing preset: ${preset.artist} — ${preset.album}"
     }
 
-    fun decodeCurrentMatrix() {
-        deckState.update { current ->
-            current.copy(
-                parseResult = DeadwaxMatrixParser.parse(
-                    current.sideAInput,
-                    current.sideBInput,
-                    current.selectedRing,
-                ),
-            )
-        }
-    }
-
-    fun updateBaseMintValue(raw: String) {
+    private fun updateBaseMint(raw: String) {
         val cleaned = raw.filter { it.isDigit() || it == '.' }.take(9)
         val parsed = cleaned.toDoubleOrNull() ?: 0.0
-        labState.update { current ->
-            current.copy(
-                baseMintValueInput = cleaned,
-                gradeResult = GoldmineGradingEngine.evaluate(current.selectedDefects, parsed),
-            )
+        labState.update { cur ->
+            cur.copy(baseMintValueInput = cleaned, gradeResult = GoldmineGradingEngine.evaluate(cur.selectedDefects, parsed))
         }
     }
 
-    fun toggleDefect(defect: VinylDefect) {
-        labState.update { current ->
-            val next = current.selectedDefects.toMutableSet().apply {
-                if (!add(defect)) remove(defect)
-            }
-            val baseVal = current.baseMintValueInput.toDoubleOrNull() ?: 0.0
-            current.copy(
-                selectedDefects = next,
-                gradeResult = GoldmineGradingEngine.evaluate(next, baseVal),
-            )
+    private fun toggleDefect(defect: VinylDefect) {
+        labState.update { cur ->
+            val next = cur.selectedDefects.toMutableSet().apply { if (!add(defect)) remove(defect) }
+            val baseVal = cur.baseMintValueInput.toDoubleOrNull() ?: 0.0
+            cur.copy(selectedDefects = next, gradeResult = GoldmineGradingEngine.evaluate(next, baseVal))
         }
     }
 
-    fun setSelectedPhoto(uri: Uri?) {
-        labState.update { it.copy(selectedPhotoUri = uri, aiError = null) }
-    }
-
-    fun runDeadwaxAiScan(requireProGate: Boolean = true) {
+    private fun runDeadwaxAiScan() {
         val currentState = uiState.value
-        if (requireProGate && !currentState.billing.isPro) {
+        if (!currentState.billing.isPro) {
             showSettingsState.value = true
             bannerState.value = "Pro Pass unlocks Gemini 2.5 Flash macro deadwax decoding."
             return
         }
-        val uri = currentState.lab.selectedPhotoUri
-        val ring = currentState.deck.selectedRing
-        val hint = currentState.deck.sideAInput
         labState.update { it.copy(isScanningAi = true, aiError = null) }
         viewModelScope.launch {
-            val result = aiRepository.analyzeDeadwaxPhoto(uri, ring, hint)
+            val result = aiRepository.analyzeDeadwaxPhoto(
+                currentState.lab.selectedPhotoUri,
+                currentState.deck.selectedRing,
+                currentState.deck.sideAInput,
+            )
             result.onSuccess { scan ->
-                labState.update {
-                    it.copy(
-                        isScanningAi = false,
-                        aiScanResult = scan,
-                        aiError = null,
-                    )
-                }
+                labState.update { it.copy(isScanningAi = false, aiScanResult = scan, aiError = null) }
                 cloudSyncRepository.logAiScanHistory(scan)
             }.onFailure { err ->
                 labState.update {
-                    it.copy(
-                        isScanningAi = false,
-                        aiError = err.localizedMessage ?: "Unable to decode deadwax photo.",
-                    )
+                    it.copy(isScanningAi = false, aiError = err.localizedMessage ?: "Unable to decode deadwax photo.")
                 }
             }
         }
     }
 
-    fun applyAiScanToDeck() {
+    private fun applyAiScanToDeck() {
         val scan = labState.value.aiScanResult ?: return
         val matchedRing = PressingRingProfile.entries.minByOrNull {
             kotlin.math.abs(it.diameterInches - scan.detectedRingInches)
         } ?: deckState.value.selectedRing
-        deckState.update { current ->
-            current.copy(
+        deckState.update { cur ->
+            cur.copy(
                 sideAInput = scan.sideAMatrix,
                 sideBInput = scan.sideBMatrix,
                 selectedRing = matchedRing,
@@ -343,7 +325,7 @@ class WaxMatrixViewModel(
         bannerState.value = "Applied ${scan.sourceLabel} matrix to scratchpad."
     }
 
-    fun saveCurrentPressingToVault(context: Context? = null, openVaultAfter: Boolean = false) {
+    private fun savePressing(context: Context?, openVaultAfter: Boolean) {
         val deck = deckState.value
         val lab = labState.value
         val parse = deck.parseResult
@@ -376,89 +358,20 @@ class WaxMatrixViewModel(
             dao.upsert(CrateRecordEntity.fromDomain(record))
             syncWidgetSnapshot(context)
             bannerState.value = "Saved ${record.artist} — ${record.albumTitle} (${record.mediaGrade.code}) to Crate Vault."
-            if (openVaultAfter) {
-                navState.value = WaxDestination.VAULT
-            }
+            if (openVaultAfter) navState.value = WaxDestination.VAULT
         }
     }
 
-    fun seedSampleCrate(context: Context? = null) {
+    private fun seedSampleCrate(context: Context?) {
         viewModelScope.launch {
-            val now = System.currentTimeMillis()
-            val samples = listOf(
-                CrateRecord(
-                    artist = "Led Zeppelin",
-                    albumTitle = "Led Zeppelin II",
-                    catalogNumber = "SD-8236",
-                    sideAMatrix = "ST-A-691671-1A RL SS MR",
-                    sideBMatrix = "ST-A-691672-1A RL LH MR",
-                    pressingPlant = "Monarch Record Mfg. (Los Angeles, CA)",
-                    engineer = "Robert Ludwig (Sterling Sound)",
-                    eraEstimate = "1964–1986",
-                    ringProfile = PressingRingProfile.MONARCH_SPECIALTY,
-                    pressingVerdict = PressingVerdict.FIRST_PRESS_CANDIDATE,
-                    mediaGrade = com.northfield.waxmatrix.domain.GoldmineGrade.VG_PLUS,
-                    sleeveGrade = com.northfield.waxmatrix.domain.GoldmineGrade.VG_PLUS,
-                    baseMintValueUsd = 1400.0,
-                    estimatedValueUsd = 700.0,
-                    notes = "RL Hot Mix Monarch Δ13456",
-                    isNowSpinning = true,
-                    updatedAtEpochMs = now,
-                ),
-                CrateRecord(
-                    artist = "Miles Davis",
-                    albumTitle = "Kind of Blue",
-                    catalogNumber = "CL-1355",
-                    sideAMatrix = "XLP-47324-1A CTH",
-                    sideBMatrix = "XLP-47325-1A CTH",
-                    pressingPlant = "Columbia Records (Terre Haute, IN)",
-                    engineer = "Unsigned / House Cut",
-                    eraEstimate = "1958–1982",
-                    ringProfile = PressingRingProfile.COLUMBIA_SIX_EYE,
-                    pressingVerdict = PressingVerdict.FIRST_PRESS_CANDIDATE,
-                    mediaGrade = com.northfield.waxmatrix.domain.GoldmineGrade.VG,
-                    sleeveGrade = com.northfield.waxmatrix.domain.GoldmineGrade.VG_PLUS,
-                    baseMintValueUsd = 900.0,
-                    estimatedValueUsd = 281.25,
-                    notes = "Six-Eye mono Terre Haute",
-                    isNowSpinning = false,
-                    updatedAtEpochMs = now - 10_000,
-                ),
-                CrateRecord(
-                    artist = "Pink Floyd",
-                    albumTitle = "Meddle (Club Reissue)",
-                    catalogNumber = "SMAS-832",
-                    sideAMatrix = "SMAS-1-832-RE1 CRC",
-                    sideBMatrix = "SMAS-2-832-RE1 CRC",
-                    pressingPlant = "Capitol Pressing Plant (Jacksonville, IL)",
-                    engineer = "Unsigned / House Cut",
-                    eraEstimate = "1965–1988",
-                    ringProfile = PressingRingProfile.CAPITOL_SCRANTON,
-                    pressingVerdict = PressingVerdict.REISSUE_OR_CLUB,
-                    mediaGrade = com.northfield.waxmatrix.domain.GoldmineGrade.NM,
-                    sleeveGrade = com.northfield.waxmatrix.domain.GoldmineGrade.NM,
-                    baseMintValueUsd = 45.0,
-                    estimatedValueUsd = 45.0,
-                    notes = "Columbia Record Club edition",
-                    isNowSpinning = false,
-                    updatedAtEpochMs = now - 20_000,
-                ),
-            )
+            val samples = SamplePressingCatalog.defaultRecords(System.currentTimeMillis())
             dao.upsertAll(samples.map { CrateRecordEntity.fromDomain(it) })
             syncWidgetSnapshot(context)
             bannerState.value = "Loaded 3 archival reference pressings into Crate Vault."
         }
     }
 
-    fun updateSearchQuery(query: String) {
-        searchState.value = query
-    }
-
-    fun updateVerdictFilter(verdict: PressingVerdict?) {
-        filterState.value = verdict
-    }
-
-    fun pinNowSpinning(record: CrateRecord, context: Context? = null) {
+    private fun pinNowSpinning(record: CrateRecord, context: Context?) {
         viewModelScope.launch {
             dao.setNowSpinning(record.id)
             syncWidgetSnapshot(context)
@@ -466,15 +379,7 @@ class WaxMatrixViewModel(
         }
     }
 
-    fun requestDeleteRecord(record: CrateRecord) {
-        pendingDeleteState.value = record
-    }
-
-    fun dismissDeleteDialog() {
-        pendingDeleteState.value = null
-    }
-
-    fun confirmDeleteRecord(context: Context? = null) {
+    private fun confirmDelete(context: Context?) {
         val target = pendingDeleteState.value ?: return
         pendingDeleteState.value = null
         viewModelScope.launch {
@@ -484,7 +389,7 @@ class WaxMatrixViewModel(
         }
     }
 
-    fun exportCsv() {
+    private fun exportCsv() {
         viewModelScope.launch {
             val all = dao.getAllOnce().map { it.toDomain() }
             pdfGenerator.writeCsvExportFile(all).onSuccess { uri ->
@@ -496,18 +401,14 @@ class WaxMatrixViewModel(
         }
     }
 
-    fun generatePlainTextPreview() {
+    private fun previewPlainText() {
         viewModelScope.launch {
             val all = dao.getAllOnce().map { it.toDomain() }
             exportArtifactsState.update { it.copy(third = CrateSanitizer.exportPlainText(all)) }
         }
     }
 
-    fun dismissPlainTextPreview() {
-        exportArtifactsState.update { it.copy(third = null) }
-    }
-
-    fun generateProAppraisalPdf() {
+    private fun generateProPdf() {
         if (!uiState.value.billing.isPro) {
             showSettingsState.value = true
             bannerState.value = "Pro Pass unlocks branded insurance & trade-in PDF appraisal sheets."
@@ -528,11 +429,7 @@ class WaxMatrixViewModel(
         }
     }
 
-    fun clearExportedUris() {
-        exportArtifactsState.update { Triple(null, null, it.third) }
-    }
-
-    fun importCsvText(csvText: String, context: Context? = null) {
+    private fun importCsv(csvText: String, context: Context?) {
         viewModelScope.launch {
             CrateSanitizer.parseCsvImport(csvText).onSuccess { imported ->
                 if (imported.isEmpty()) {
@@ -548,58 +445,7 @@ class WaxMatrixViewModel(
         }
     }
 
-    fun handleIncomingShareText(sharedText: String) {
-        val cleaned = sharedText.trim().take(240)
-        if (cleaned.isBlank()) return
-        val looksLikeUrl = cleaned.contains("discogs.com", ignoreCase = true) || cleaned.startsWith("http")
-        if (looksLikeUrl) {
-            val slug = cleaned.substringAfterLast('/').replace('-', ' ').take(80)
-            deckState.update { it.copy(albumTitle = slug) }
-            bannerState.value = "Imported Discogs link metadata into Matrix Scratchpad."
-        } else {
-            updateSideA(cleaned)
-            bannerState.value = "Imported shared runout matrix into Side A."
-        }
-        navState.value = WaxDestination.DECK
-    }
-
-    fun handleIncomingShareImage(imageUri: Uri) {
-        setSelectedPhoto(imageUri)
-        navState.value = WaxDestination.GRADER
-        bannerState.value = "Loaded shared photo into Deadwax Photo Scanner."
-    }
-
-    fun launchPurchase(activity: Activity, productId: String) {
-        billingRepository.launchPurchase(activity, productId)
-    }
-
-    fun restorePurchases() {
-        billingRepository.restorePurchases()
-    }
-
-    fun setDebugProPreview(enabled: Boolean) {
-        billingRepository.setDebugProPreview(enabled)
-    }
-
-    fun setUseDynamicColor(enabled: Boolean) {
-        viewModelScope.launch {
-            preferencesStore.setUseDynamicColor(enabled)
-        }
-    }
-
-    fun signInWithGoogle(activityContext: Context) {
-        viewModelScope.launch {
-            cloudSyncRepository.signInWithGoogle(activityContext)
-        }
-    }
-
-    fun signOutCloud() {
-        viewModelScope.launch {
-            cloudSyncRepository.signOut()
-        }
-    }
-
-    fun syncCloudCrate(context: Context? = null) {
+    private fun syncCloud(context: Context?) {
         if (!uiState.value.billing.isPro) {
             bannerState.value = "Pro Pass unlocks multi-device Cloud Firestore crate sync."
             return
@@ -613,14 +459,14 @@ class WaxMatrixViewModel(
         }
     }
 
-    fun refreshWidget(context: Context) {
+    private fun refreshWidget(context: Context) {
         viewModelScope.launch {
             syncWidgetSnapshot(context)
             bannerState.value = "Refreshed Now Spinning home widget."
         }
     }
 
-    fun clearBanner() {
+    private fun clearBanner() {
         bannerState.value = null
         billingRepository.clearStatusMessage()
         cloudSyncRepository.clearStatusMessage()
@@ -638,15 +484,8 @@ class WaxMatrixViewModel(
         } else {
             "Decode a deadwax matrix to pin"
         }
-        preferencesStore.updateWidgetSnapshot(
-            nowTitle = title,
-            nowMeta = meta,
-            crateTotalUsd = summary.totalValueUsd,
-            crateCount = summary.recordCount,
-        )
-        if (context != null) {
-            runCatching { NowSpinningGlanceWidget().updateAll(context) }
-        }
+        preferencesStore.updateWidgetSnapshot(title, meta, summary.totalValueUsd, summary.recordCount)
+        if (context != null) runCatching { NowSpinningGlanceWidget().updateAll(context) }
     }
 
     private data class TopSnapshot(

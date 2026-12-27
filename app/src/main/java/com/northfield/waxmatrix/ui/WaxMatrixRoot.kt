@@ -51,7 +51,6 @@ fun WaxMatrixRoot(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
 
     WaxMatrixTheme(useDynamicColor = state.preferences.useDynamicColor) {
         Box(
@@ -63,24 +62,24 @@ fun WaxMatrixRoot(
             Column(modifier = Modifier.fillMaxSize()) {
                 EditorialMasthead(
                     isPro = state.billing.isPro,
-                    onOpenSettings = { viewModel.setSettingsSheetVisible(true) },
+                    onOpenSettings = { viewModel.dispatch(WaxAction.SetSettingsVisible(true)) },
                 )
 
                 state.bannerMessage?.let { msg ->
                     StatusBanner(
                         message = msg,
-                        onDismiss = viewModel::clearBanner,
+                        onDismiss = { viewModel.dispatch(WaxAction.ClearBanner) },
                     )
                 }
 
                 Box(modifier = Modifier.weight(1f)) {
-                    WaxDestinationContent(state = state, viewModel = viewModel)
+                    WaxDestinationContent(state = state, onAction = viewModel::dispatch)
                 }
 
                 TurntableSpindleNavBar(
                     current = state.currentDestination,
                     crateCount = state.vault.analytics.recordCount,
-                    onSelect = viewModel::selectDestination,
+                    onSelect = { viewModel.dispatch(WaxAction.SelectDestination(it)) },
                 )
             }
 
@@ -89,15 +88,7 @@ fun WaxMatrixRoot(
                     billing = state.billing,
                     cloudSync = state.cloudSync,
                     useDynamicColor = state.preferences.useDynamicColor,
-                    onDismiss = { viewModel.setSettingsSheetVisible(false) },
-                    onSelectOffer = viewModel::launchPurchase,
-                    onRestorePurchases = viewModel::restorePurchases,
-                    onToggleDebugPro = viewModel::setDebugProPreview,
-                    onToggleDynamicColor = viewModel::setUseDynamicColor,
-                    onSignInGoogle = { viewModel.signInWithGoogle(context) },
-                    onSyncCloud = { viewModel.syncCloudCrate(context) },
-                    onSignOutCloud = viewModel::signOutCloud,
-                    onRefreshWidget = { viewModel.refreshWidget(context) },
+                    onAction = viewModel::dispatch,
                 )
             }
         }
@@ -107,53 +98,41 @@ fun WaxMatrixRoot(
 @Composable
 private fun WaxDestinationContent(
     state: WaxMatrixUiState,
-    viewModel: WaxMatrixViewModel,
+    onAction: (WaxAction) -> Unit,
 ) {
     val context = LocalContext.current
     when (state.currentDestination) {
         WaxDestination.DECK -> MatrixDeckScreen(
             state = state.deck,
-            onSelectRing = viewModel::selectRingProfile,
-            onArtistChange = viewModel::updateArtist,
-            onAlbumChange = viewModel::updateAlbumTitle,
-            onSideAChange = viewModel::updateSideA,
-            onSideBChange = viewModel::updateSideB,
-            onApplyPreset = viewModel::applyQuickPreset,
-            onDecodeClick = viewModel::decodeCurrentMatrix,
-            onSaveToVault = { viewModel.saveCurrentPressingToVault(context, openVaultAfter = true) },
-            onOpenGrader = { viewModel.selectDestination(WaxDestination.GRADER) },
+            onSelectRing = { onAction(WaxAction.SelectRing(it)) },
+            onArtistChange = { onAction(WaxAction.UpdateArtist(it)) },
+            onAlbumChange = { onAction(WaxAction.UpdateAlbum(it)) },
+            onSideAChange = { onAction(WaxAction.UpdateSideA(it)) },
+            onSideBChange = { onAction(WaxAction.UpdateSideB(it)) },
+            onApplyPreset = { a, al, sa, sb, r, v ->
+                onAction(WaxAction.ApplyPreset(a, al, sa, sb, r, v))
+            },
+            onDecodeClick = { onAction(WaxAction.DecodeMatrix) },
+            onSaveToVault = { onAction(WaxAction.SavePressing(context, openVaultAfter = true)) },
+            onOpenGrader = { onAction(WaxAction.SelectDestination(WaxDestination.GRADER)) },
         )
 
         WaxDestination.GRADER -> GoldmineLabScreen(
             state = state.lab,
             isPro = state.billing.isPro,
-            onBaseValueChange = viewModel::updateBaseMintValue,
-            onToggleDefect = viewModel::toggleDefect,
-            onSelectPhoto = viewModel::setSelectedPhoto,
-            onRunAiScan = { viewModel.runDeadwaxAiScan(requireProGate = true) },
-            onApplyAiScan = viewModel::applyAiScanToDeck,
-            onOpenProPass = { viewModel.setSettingsSheetVisible(true) },
-            onSaveGradedRecord = { viewModel.saveCurrentPressingToVault(context, openVaultAfter = true) },
+            onBaseValueChange = { onAction(WaxAction.UpdateBaseMintValue(it)) },
+            onToggleDefect = { onAction(WaxAction.ToggleDefect(it)) },
+            onSelectPhoto = { onAction(WaxAction.SelectPhoto(it)) },
+            onRunAiScan = { onAction(WaxAction.RunAiScan) },
+            onApplyAiScan = { onAction(WaxAction.ApplyAiScanToDeck) },
+            onOpenProPass = { onAction(WaxAction.SetSettingsVisible(true)) },
+            onSaveGradedRecord = { onAction(WaxAction.SavePressing(context, openVaultAfter = true)) },
         )
 
         WaxDestination.VAULT -> CrateVaultScreen(
             state = state.vault,
             isPro = state.billing.isPro,
-            onSearchChange = viewModel::updateSearchQuery,
-            onFilterChange = viewModel::updateVerdictFilter,
-            onPinNowSpinning = { record -> viewModel.pinNowSpinning(record, context) },
-            onRequestDelete = viewModel::requestDeleteRecord,
-            onDismissDelete = viewModel::dismissDeleteDialog,
-            onConfirmDelete = { viewModel.confirmDeleteRecord(context) },
-            onGoToDeck = { viewModel.selectDestination(WaxDestination.DECK) },
-            onSeedSampleCrate = { viewModel.seedSampleCrate(context) },
-            onExportCsv = viewModel::exportCsv,
-            onExportPlainText = viewModel::generatePlainTextPreview,
-            onDismissPlainText = viewModel::dismissPlainTextPreview,
-            onGeneratePdf = viewModel::generateProAppraisalPdf,
-            onClearExportUris = viewModel::clearExportedUris,
-            onImportCsvText = { csv -> viewModel.importCsvText(csv, context) },
-            onOpenProPass = { viewModel.setSettingsSheetVisible(true) },
+            onAction = onAction,
         )
     }
 }
@@ -189,10 +168,7 @@ private fun EditorialMasthead(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     ProPassBadgeButton(isPro = isPro, onClick = onOpenSettings)
-                    IconButton(
-                        onClick = onOpenSettings,
-                        modifier = Modifier.testTag("btn_open_settings"),
-                    ) {
+                    IconButton(onClick = onOpenSettings, modifier = Modifier.testTag("btn_open_settings")) {
                         Icon(
                             imageVector = Icons.Outlined.Tune,
                             contentDescription = stringResource(R.string.cd_open_settings),
@@ -201,10 +177,7 @@ private fun EditorialMasthead(
                     }
                 }
             }
-            HorizontalDivider(
-                thickness = 1.dp,
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
-            )
+            HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
         }
     }
 }
@@ -260,10 +233,7 @@ private fun StatusBanner(
                 modifier = Modifier.weight(1f),
             )
             TextButton(onClick = onDismiss) {
-                Text(
-                    text = stringResource(R.string.btn_ok),
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
+                Text(text = stringResource(R.string.btn_ok), color = MaterialTheme.colorScheme.onSecondaryContainer)
             }
         }
     }

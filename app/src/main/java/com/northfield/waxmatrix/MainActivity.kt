@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import com.northfield.waxmatrix.ui.WaxAction
 import com.northfield.waxmatrix.ui.WaxMatrixRoot
 import com.northfield.waxmatrix.ui.WaxMatrixViewModel
 import com.northfield.waxmatrix.ui.components.WaxDestination
@@ -41,8 +42,10 @@ class MainActivity : ComponentActivity() {
     private fun handleIntent(intent: Intent?) {
         if (intent == null) return
         when (intent.action) {
-            "com.northfield.waxmatrix.ACTION_OPEN_DECK" -> viewModel.selectDestination(WaxDestination.DECK)
-            "com.northfield.waxmatrix.ACTION_OPEN_GRADER" -> viewModel.selectDestination(WaxDestination.GRADER)
+            "com.northfield.waxmatrix.ACTION_OPEN_DECK" ->
+                viewModel.dispatch(WaxAction.SelectDestination(WaxDestination.DECK))
+            "com.northfield.waxmatrix.ACTION_OPEN_GRADER" ->
+                viewModel.dispatch(WaxAction.SelectDestination(WaxDestination.GRADER))
             Intent.ACTION_SEND -> {
                 val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)
                 if (!sharedText.isNullOrBlank()) {

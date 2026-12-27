@@ -74,8 +74,11 @@ class FirebaseDeadwaxAiRepository(
             .generativeModel("gemini-2.5-flash")
 
         val prompt = buildString {
-            appendLine("You are an expert vinyl pressing archivist reading macro photos of LP deadwax runout grooves and center labels.")
-            appendLine("Reference pressing ring gauge selected by user: ${hintRing.label} (${hintRing.diameterInches} in).")
+            appendLine(
+                "You are an expert vinyl pressing archivist reading macro photos of " +
+                    "LP deadwax runout grooves and center labels.",
+            )
+            appendLine("Reference pressing ring gauge: ${hintRing.label} (${hintRing.diameterInches} in).")
             if (scratchpadHint.isNotBlank()) {
                 appendLine("User scratchpad hint: $scratchpadHint")
             }

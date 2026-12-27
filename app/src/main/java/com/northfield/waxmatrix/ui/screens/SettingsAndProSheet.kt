@@ -40,6 +40,7 @@ import com.northfield.waxmatrix.R
 import com.northfield.waxmatrix.data.billing.BillingProductOffer
 import com.northfield.waxmatrix.data.billing.BillingUiState
 import com.northfield.waxmatrix.data.sync.CloudSyncUiState
+import com.northfield.waxmatrix.ui.WaxAction
 import com.northfield.waxmatrix.ui.theme.TabularMetricStyle
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -48,59 +49,30 @@ fun SettingsAndProSheet(
     billing: BillingUiState,
     cloudSync: CloudSyncUiState,
     useDynamicColor: Boolean,
-    onDismiss: () -> Unit,
-    onSelectOffer: (Activity, String) -> Unit,
-    onRestorePurchases: () -> Unit,
-    onToggleDebugPro: (Boolean) -> Unit,
-    onToggleDynamicColor: (Boolean) -> Unit,
-    onSignInGoogle: () -> Unit,
-    onSyncCloud: () -> Unit,
-    onSignOutCloud: () -> Unit,
-    onRefreshWidget: () -> Unit,
+    onAction: (WaxAction) -> Unit,
 ) {
-    val context = LocalContext.current
-    val activity = context as? Activity
-
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { onAction(WaxAction.SetSettingsVisible(false)) },
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
         SettingsSheetBody(
             billing = billing,
             cloudSync = cloudSync,
             useDynamicColor = useDynamicColor,
-            activity = activity,
-            onDismiss = onDismiss,
-            onSelectOffer = onSelectOffer,
-            onRestorePurchases = onRestorePurchases,
-            onToggleDebugPro = onToggleDebugPro,
-            onToggleDynamicColor = onToggleDynamicColor,
-            onSignInGoogle = onSignInGoogle,
-            onSyncCloud = onSyncCloud,
-            onSignOutCloud = onSignOutCloud,
-            onRefreshWidget = onRefreshWidget,
+            onAction = onAction,
         )
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SettingsSheetBody(
     billing: BillingUiState,
     cloudSync: CloudSyncUiState,
     useDynamicColor: Boolean,
-    activity: Activity?,
-    onDismiss: () -> Unit,
-    onSelectOffer: (Activity, String) -> Unit,
-    onRestorePurchases: () -> Unit,
-    onToggleDebugPro: (Boolean) -> Unit,
-    onToggleDynamicColor: (Boolean) -> Unit,
-    onSignInGoogle: () -> Unit,
-    onSyncCloud: () -> Unit,
-    onSignOutCloud: () -> Unit,
-    onRefreshWidget: () -> Unit,
+    onAction: (WaxAction) -> Unit,
 ) {
     val context = LocalContext.current
+    val activity = context as? Activity
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -108,18 +80,18 @@ private fun SettingsSheetBody(
             .padding(horizontal = 18.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        ProSheetHeader(isPro = billing.isPro, onDismiss = onDismiss)
+        ProSheetHeader(isPro = billing.isPro, onDismiss = { onAction(WaxAction.SetSettingsVisible(false)) })
         if (billing.isPendingPurchase) PendingPurchaseNotice()
         billing.offers.forEach { offer ->
             OfferCard(
                 offer = offer,
                 isActive = billing.activeProductId == offer.productId,
-                onClick = { if (activity != null) onSelectOffer(activity, offer.productId) },
+                onClick = { if (activity != null) onAction(WaxAction.LaunchPurchase(activity, offer.productId)) },
             )
         }
         SheetUtilityButtons(
-            onRestorePurchases = onRestorePurchases,
-            onRefreshWidget = onRefreshWidget,
+            onRestorePurchases = { onAction(WaxAction.RestorePurchases) },
+            onRefreshWidget = { onAction(WaxAction.RefreshWidget(context)) },
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
         SettingToggleRow(
@@ -127,22 +99,22 @@ private fun SettingsSheetBody(
             subtitle = stringResource(R.string.debug_pro_subtitle),
             checked = billing.debugProPreview,
             testTag = "switch_debug_pro_preview",
-            onCheckedChange = onToggleDebugPro,
+            onCheckedChange = { onAction(WaxAction.ToggleDebugPro(it)) },
         )
         SettingToggleRow(
             title = stringResource(R.string.dynamic_color_title),
             subtitle = stringResource(R.string.dynamic_color_subtitle),
             checked = useDynamicColor,
             testTag = "switch_dynamic_color",
-            onCheckedChange = onToggleDynamicColor,
+            onCheckedChange = { onAction(WaxAction.ToggleDynamicColor(it)) },
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
         CloudSyncSection(
             cloudSync = cloudSync,
             isPro = billing.isPro,
-            onSignInGoogle = onSignInGoogle,
-            onSyncCloud = onSyncCloud,
-            onSignOutCloud = onSignOutCloud,
+            onSignInGoogle = { onAction(WaxAction.SignInGoogle(context)) },
+            onSyncCloud = { onAction(WaxAction.SyncCloud(context)) },
+            onSignOutCloud = { onAction(WaxAction.SignOutCloud) },
         )
         PrivacyFooter(onOpenPrivacy = {
             val intent = Intent(

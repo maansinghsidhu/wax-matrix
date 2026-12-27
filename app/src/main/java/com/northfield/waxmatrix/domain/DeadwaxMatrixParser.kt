@@ -173,18 +173,8 @@ object DeadwaxMatrixParser {
             ringMatches = ringMatches,
         )
 
-        val stamperInfo = when {
-            isClubOrReissue && clubRegex.containsMatchIn(combined) -> "Record Club / Direct Market Press"
-            isClubOrReissue -> "Later Recut / Reissue Stamper"
-            isFirstStamper -> "Early -1A / 1S Mother Stamper"
-            else -> "Standard Production Stamper"
-        }
-
-        val ringStatus = if (ringMatches) {
-            "Ring ${selectedRing.shortCode} aligns with ${plantMatch?.code ?: selectedRing.eraHint}"
-        } else {
-            "Mismatch: ${selectedRing.shortCode} ring unusual for ${plantMatch?.code}"
-        }
+        val stamperInfo = resolveStamperInfo(combined, isClubOrReissue, isFirstStamper)
+        val ringStatus = resolveRingStatus(ringMatches, selectedRing, plantMatch)
         val eraEstimate = plantMatch?.era ?: engineerMatch?.eraHint ?: selectedRing.eraHint
         val notes = buildNotes(plantMatch, engineerMatch, isFirstStamper, isClubOrReissue, ringMatches, selectedRing)
 
@@ -204,6 +194,27 @@ object DeadwaxMatrixParser {
             confidencePercent = confidence,
             notes = notes,
         )
+    }
+
+    private fun resolveStamperInfo(
+        combined: String,
+        isClubOrReissue: Boolean,
+        isFirstStamper: Boolean,
+    ): String = when {
+        isClubOrReissue && clubRegex.containsMatchIn(combined) -> "Record Club / Direct Market Press"
+        isClubOrReissue -> "Later Recut / Reissue Stamper"
+        isFirstStamper -> "Early -1A / 1S Mother Stamper"
+        else -> "Standard Production Stamper"
+    }
+
+    private fun resolveRingStatus(
+        ringMatches: Boolean,
+        selectedRing: PressingRingProfile,
+        plantMatch: PlantRule?,
+    ): String = if (ringMatches) {
+        "Ring ${selectedRing.shortCode} aligns with ${plantMatch?.code ?: selectedRing.eraHint}"
+    } else {
+        "Mismatch: ${selectedRing.shortCode} ring unusual for ${plantMatch?.code}"
     }
 
     private fun emptyResult(selectedRing: PressingRingProfile): MatrixParseResult = MatrixParseResult(

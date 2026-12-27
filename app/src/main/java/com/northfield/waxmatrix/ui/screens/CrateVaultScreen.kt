@@ -52,56 +52,41 @@ import java.util.Locale
 fun CrateVaultScreen(
     state: CrateVaultUiState,
     isPro: Boolean,
-    onSearchChange: (String) -> Unit,
-    onFilterChange: (PressingVerdict?) -> Unit,
-    onPinNowSpinning: (CrateRecord) -> Unit,
-    onRequestDelete: (CrateRecord) -> Unit,
-    onDismissDelete: () -> Unit,
-    onConfirmDelete: () -> Unit,
-    onGoToDeck: () -> Unit,
-    onSeedSampleCrate: () -> Unit,
-    onExportCsv: () -> Unit,
-    onExportPlainText: () -> Unit,
-    onDismissPlainText: () -> Unit,
-    onGeneratePdf: () -> Unit,
-    onClearExportUris: () -> Unit,
-    onImportCsvText: (String) -> Unit,
-    onOpenProPass: () -> Unit,
+    onAction: (WaxAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val importCsvLauncher = rememberCsvImportLauncher(onImportCsvText = onImportCsvText)
+    val context = LocalContext.current
+    val importCsvLauncher = rememberCsvImportLauncher { csv -> onAction(WaxAction.ImportCsv(csv, context)) }
 
     VaultShareEffects(
         pdfUri = state.lastGeneratedPdfUri,
         csvUri = state.lastGeneratedCsvUri,
-        onClearExportUris = onClearExportUris,
+        onClearExportUris = { onAction(WaxAction.ClearExportUris) },
     )
 
     state.pendingDeleteRecord?.let { target ->
-        DeletePressingDialog(target = target, onDismiss = onDismissDelete, onConfirm = onConfirmDelete)
+        DeletePressingDialog(
+            target = target,
+            onDismiss = { onAction(WaxAction.DismissDelete) },
+            onConfirm = { onAction(WaxAction.ConfirmDelete(context)) },
+        )
     }
 
     state.plainTextExportPreview?.let { text ->
-        PlainTextExportDialog(text = text, onDismiss = onDismissPlainText)
+        PlainTextExportDialog(
+            text = text,
+            onDismiss = { onAction(WaxAction.DismissPlainText) },
+        )
     }
 
     VaultRecordList(
         state = state,
         isPro = isPro,
-        modifier = modifier,
-        onSearchChange = onSearchChange,
-        onFilterChange = onFilterChange,
-        onPinNowSpinning = onPinNowSpinning,
-        onRequestDelete = onRequestDelete,
-        onGoToDeck = onGoToDeck,
-        onSeedSampleCrate = onSeedSampleCrate,
-        onExportCsv = onExportCsv,
-        onExportPlainText = onExportPlainText,
-        onGeneratePdf = onGeneratePdf,
+        onAction = onAction,
         onImportCsv = {
             importCsvLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "text/plain"))
         },
-        onOpenProPass = onOpenProPass,
+        modifier = modifier,
     )
 }
 
@@ -128,19 +113,11 @@ private fun rememberCsvImportLauncher(onImportCsvText: (String) -> Unit) =
 private fun VaultRecordList(
     state: CrateVaultUiState,
     isPro: Boolean,
-    modifier: Modifier,
-    onSearchChange: (String) -> Unit,
-    onFilterChange: (PressingVerdict?) -> Unit,
-    onPinNowSpinning: (CrateRecord) -> Unit,
-    onRequestDelete: (CrateRecord) -> Unit,
-    onGoToDeck: () -> Unit,
-    onSeedSampleCrate: () -> Unit,
-    onExportCsv: () -> Unit,
-    onExportPlainText: () -> Unit,
-    onGeneratePdf: () -> Unit,
+    onAction: (WaxAction) -> Unit,
     onImportCsv: () -> Unit,
-    onOpenProPass: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -151,11 +128,11 @@ private fun VaultRecordList(
             CrateSummaryCard(
                 analytics = state.analytics,
                 isPro = isPro,
-                onExportCsv = onExportCsv,
-                onExportPlainText = onExportPlainText,
-                onGeneratePdf = onGeneratePdf,
+                onExportCsv = { onAction(WaxAction.ExportCsv) },
+                onExportPlainText = { onAction(WaxAction.PreviewPlainText) },
+                onGeneratePdf = { onAction(WaxAction.GeneratePdf) },
                 onImportCsv = onImportCsv,
-                onOpenProPass = onOpenProPass,
+                onOpenProPass = { onAction(WaxAction.SetSettingsVisible(true)) },
             )
         }
         if (state.analytics.recordCount > 0) {
@@ -163,8 +140,8 @@ private fun VaultRecordList(
                 VaultSearchAndFilter(
                     query = state.searchQuery,
                     selectedFilter = state.verdictFilter,
-                    onSearchChange = onSearchChange,
-                    onFilterChange = onFilterChange,
+                    onSearchChange = { onAction(WaxAction.UpdateSearch(it)) },
+                    onFilterChange = { onAction(WaxAction.UpdateFilter(it)) },
                 )
             }
         }
@@ -172,16 +149,16 @@ private fun VaultRecordList(
             item {
                 EmptyVaultCard(
                     hasAnyRecords = state.analytics.recordCount > 0,
-                    onGoToDeck = onGoToDeck,
-                    onSeedSampleCrate = onSeedSampleCrate,
+                    onGoToDeck = { onAction(WaxAction.SelectDestination(com.northfield.waxmatrix.ui.components.WaxDestination.DECK)) },
+                    onSeedSampleCrate = { onAction(WaxAction.SeedSampleCrate(context)) },
                 )
             }
         } else {
             items(state.records, key = { it.id }) { record ->
                 CrateRecordCard(
                     record = record,
-                    onPinNowSpinning = { onPinNowSpinning(record) },
-                    onDeleteClick = { onRequestDelete(record) },
+                    onPinNowSpinning = { onAction(WaxAction.PinNowSpinning(record, context)) },
+                    onDeleteClick = { onAction(WaxAction.RequestDelete(record)) },
                 )
             }
         }
