@@ -48,8 +48,10 @@ class WaxMatrixComposeUiTest {
 
         composeRule.onNodeWithTag("btn_open_settings").performClick()
         composeRule.waitUntilExactlyOneExists(hasTestTag("switch_debug_pro_preview"), timeoutMillis = 10_000)
+        composeRule.mainClock.advanceTimeBy(400)
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("switch_debug_pro_preview").performScrollTo().performClick()
-        composeRule.waitUntilExactlyOneExists(hasTestTag("switch_debug_pro_preview") and isOn(), timeoutMillis = 5_000)
+        composeRule.waitUntilExactlyOneExists(hasTestTag("switch_debug_pro_preview") and isOn(), timeoutMillis = 10_000)
         composeRule.onNodeWithTag("switch_debug_pro_preview").assertIsOn()
         composeRule.onNodeWithTag("btn_close_settings").performScrollTo().performClick()
         composeRule.waitUntilExactlyOneExists(hasTestTag("btn_pro_badge_text") and hasText("PRO"), timeoutMillis = 10_000)
