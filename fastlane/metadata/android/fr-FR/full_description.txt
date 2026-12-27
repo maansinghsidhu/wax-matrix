@@ -1,0 +1,11 @@
+WaxMatrix est l'application ultime d'expertise de vinyles et de décodage de matrices (deadwax) pour les collectionneurs et les passionnés.
+
+Fonctionnalités clés :
+• Décodeur de Sillon Hors-ligne : Identifiez instantanément les usines de pressage (Columbia, RTI, Optimal), les ingénieurs et les époques vintage.
+• Calibre d'Anneau de Pressage : Outil optique intégré de 1.00" à 2.875".
+• Laboratoire Goldmine : Calculateur professionnel de notation des états.
+• Crate Vault : Base de données locale chiffrée pour votre collection avec estimation de valeur.
+• Lecteur IA Gemini 2.5 Flash : Lecture macro optionnelle pour les matrices complexes.
+• Export CSV et Texte : Sauvegardez et partagez votre inventaire facilement.
+• Rapports d'Expertise PDF : Générez des rapports complets pour assurances.
+• Mode Dual & Cloud : Utilisation hors-ligne gratuite avec Pass Pro optionnel.

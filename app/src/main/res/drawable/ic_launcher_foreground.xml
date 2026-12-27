@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer vinyl disc -->
+    <path
+        android:fillColor="#211C18"
+        android:strokeColor="#4E463F"
+        android:strokeWidth="1.5"
+        android:pathData="M54,54m-33,0a33,33 0,1 1,66 0a33,33 0,1 1,-66 0" />
+    <!-- Pressing ring groove -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FBF7F0"
+        android:strokeAlpha="0.35"
+        android:strokeWidth="1"
+        android:pathData="M54,54m-25,0a25,25 0,1 1,50 0a25,25 0,1 1,-50 0" />
+    <!-- Terracotta center label -->
+    <path
+        android:fillColor="#D95D24"
+        android:pathData="M54,54m-15,0a15,15 0,1 1,30 0a15,15 0,1 1,-30 0" />
+    <!-- Deep groove pressing ring -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#2C6E63"
+        android:strokeWidth="1.6"
+        android:pathData="M54,54m-10,0a10,10 0,1 1,20 0a10,10 0,1 1,-20 0" />
+    <!-- Spindle hole -->
+    <path
+        android:fillColor="#FBF7F0"
+        android:pathData="M54,54m-3.2,0a3.2,3.2 0,1 1,6.4 0a3.2,3.2 0,1 1,-6.4 0" />
+    <!-- Stylus tonearm -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FBF7F0"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.6"
+        android:pathData="M82,25 L69,56 L61,61" />
+</vector>

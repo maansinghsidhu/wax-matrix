@@ -1,0 +1,11 @@
+WaxMatrix es el laboratorio definitivo de tasación de vinilos y decodificación de matrices de surco (deadwax) para coleccionistas y melómanos.
+
+Características principales:
+• Decodificador de Surco Offline: Identifica plantas de prensado (Columbia, RTI, Optimal), ingenieros y épocas de vinilos vintage.
+• Calibre de Anillo de Prensado: Herramienta óptica integrada de 1.00" a 2.875".
+• Laboratorio de Graduación Goldmine: Calculadora profesional de estado con ponderación de defectos.
+• Crate Vault: Base de datos local cifrada Room para toda tu colección con tasación asegurada.
+• Lector AI Gemini 2.5 Flash: Lectura macro opcional para matrices grabadas a mano.
+• Exportación CSV y Texto: Respalda y comparte tu inventario fácilmente.
+• Informes de Tasación PDF: Informes completos para seguros y archivos.
+• Sincronización Cloud y Modo Dual: Uso offline gratuito con Pase Pro opcional.

@@ -1,0 +1,11 @@
+WaxMatrix is the ultimate offline-first vinyl record appraisal and deadwax runout matrix decoding lab for audiophiles, record collectors, and crate diggers.
+
+Key Features:
+• Offline Deadwax Matrix Decoder: Instantly match runout etching stampers, pressing plants (Columbia Terre Haute, Monarch, RTI, Optimal, Pallas), lacquer cutting engineers, and vintage pressing eras.
+• Precision Pressing Ring Gauge: Built-In 1.00" to 2.875" vinyl pressing ring optical inspection gauge with haptic ticks.
+• Goldmine Grading Lab: Professional Near-Mint to Poor grading calculator with automated media and sleeve defect weighting.
+• Photo Picker Crate Vault: Local encrypted Room database storing your entire vinyl collection with insured replacement valuation and era distributions.
+• Pro Gemini 2.5 Flash Macro Reader: Optional AI-powered macro deadwax runout reading for complex hand-etched stamper codes.
+• CSV & Plain-Text Export: Seamlessly back up, share, or export your crate inventory.
+• PDF Crate Appraisal Reports: Generate comprehensive appraisal sheets for insurance and estate archives.
+• Dual Tier & Cloud Sync: Free offline use with optional Pro Pass and multi-device cloud synchronization.

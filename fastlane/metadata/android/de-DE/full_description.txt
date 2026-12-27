@@ -1,0 +1,11 @@
+WaxMatrix ist die ultimative Offline-App zur Wertermittlung von Schallplatten und Entschlüsselung von Auslauf-Matrizen für Sammler.
+
+Hauptmerkmale:
+• Offline-Matrix-Decoder: Identifizieren Sie Presswerke (Columbia, RTI, Optimal), Ingenieure und Press-Äras.
+• Press-Ring-Messer: Integriertes optisches Messwerkzeug von 1.00" bis 2.875".
+• Goldmine-Zustandslabor: Professioneller Rechner für Near-Mint bis Poor mit Defekt-Analyse.
+• Crate Vault: Lokale verschlüsselte Room-Datenbank für Ihre Plattensammlung.
+• KI-Leser Gemini 2.5 Flash: Optionales Makro-Lesen für handschriftliche Matrix-Codes.
+• CSV- &amp; Text-Export: Sichern und teilen Sie Ihr Inventar nahtlos.
+• PDF-Gutachten: Erstellen Sie professionelle Berichte für Versicherungen.
+• Dualer Modus: Kostenlose Offline-Nutzung mit optionalem Pro Pass.

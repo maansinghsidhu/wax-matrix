@@ -1,0 +1,1 @@
+Erstes v1.0.0 Release von WaxMatrix! Offline-Matrix-Decoder, Goldmine-Labor, Ring-Messer und lokale Datenbank.

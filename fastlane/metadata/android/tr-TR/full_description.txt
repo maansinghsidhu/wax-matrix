@@ -1,0 +1,11 @@
+WaxMatrix; plak koleksiyoncuları, DJ'ler ve odyofiller için nihai çevrimdışı plak ekspertiz ve çıkış matrisi (deadwax) çözme laboratuvarıdır.
+
+Temel Özellikler:
+• Çevrimdışı Matriks Çözücü: Baskı tesislerini (Columbia, RTI, Optimal), mühendisleri ve vintage dönemleri anında eşleştirin.
+• Baskı Halka Ölçer: 1.00" ile 2.875" arası entegre optik halka ölçüm aracı.
+• Goldmine Derecelendirme Lab: Kusur ağırlıklandırmasına sahip profesyonel kondisyon hesaplayıcı.
+• Kasa Veritabanı (Crate Vault): Tüm koleksiyonunuzu sigorta değerleriyle saklayan yerel şifrelenmiş veritabanı.
+• Yapay Zeka Okuyucu Gemini 2.5 Flash: Karmaşık el kazımaları için isteğe bağlı yapay zeka makro okuma.
+• CSV ve Metin Dışa Aktarma: Koleksiyon envanterinizi kolayca yedekleyin.
+• PDF Ekspertiz Raporları: Sigorta ve arşivler için kapsamlı raporlar oluşturun.
+• Çift Katman ve Bulut: İsteğe bağlı Pro Pass ile ücretsiz çevrimdışı kullanım.
