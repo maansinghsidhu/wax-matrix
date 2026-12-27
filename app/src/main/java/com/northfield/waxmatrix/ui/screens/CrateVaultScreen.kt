@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -42,7 +43,6 @@ import androidx.compose.ui.unit.dp
 import com.northfield.waxmatrix.R
 import com.northfield.waxmatrix.domain.CrateAnalytics
 import com.northfield.waxmatrix.domain.CrateRecord
-import com.northfield.waxmatrix.domain.CrateSanitizer
 import com.northfield.waxmatrix.domain.PressingVerdict
 import com.northfield.waxmatrix.ui.CrateVaultUiState
 import com.northfield.waxmatrix.ui.WaxAction
@@ -58,7 +58,14 @@ fun CrateVaultScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val importCsvLauncher = rememberCsvImportLauncher { csv -> onAction(WaxAction.ImportCsv(csv, context)) }
+    val context = LocalContext.current
+    val importCsvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            onAction(WaxAction.ImportCsvUri(uri, context))
+        }
+    }
 
     VaultShareEffects(
         pdfUri = state.lastGeneratedPdfUri,
@@ -91,25 +98,6 @@ fun CrateVaultScreen(
         modifier = modifier,
     )
 }
-
-@Composable
-private fun rememberCsvImportLauncher(onImportCsvText: (String) -> Unit) =
-    LocalContext.current.let { context ->
-        rememberLauncherForActivityResult(contract = ActivityResultContracts.OpenDocument()) { uri ->
-            if (uri != null) {
-                runCatching {
-                    context.contentResolver.openInputStream(uri)?.use { stream ->
-                        val bytes = stream.readBytes()
-                        if (bytes.size > CrateSanitizer.MAX_IMPORT_BYTES) {
-                            onImportCsvText(String(bytes, 0, CrateSanitizer.MAX_IMPORT_BYTES + 1, Charsets.UTF_8))
-                        } else {
-                            onImportCsvText(bytes.toString(Charsets.UTF_8))
-                        }
-                    }
-                }
-            }
-        }
-    }
 
 @Composable
 private fun VaultRecordList(
@@ -258,7 +246,10 @@ private fun EraBreakdownSection(analytics: CrateAnalytics) {
     )
     analytics.eraBreakdown.forEach { bucket ->
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(bucket.label, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text = bucket.label,
+                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+            )
             Text(
                 text = "${bucket.count} LP · \$${String.format(Locale.US, "%.0f", bucket.totalValueUsd)}",
                 style = TabularMetricStyle.copy(fontSize = MaterialTheme.typography.labelLarge.fontSize),
@@ -281,18 +272,18 @@ private fun SummaryActionButtons(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        OutlinedButton(onClick = onExportCsv, modifier = Modifier.height(48.dp).testTag("btn_export_csv")) {
+        OutlinedButton(onClick = onExportCsv, modifier = Modifier.heightIn(min = 48.dp).testTag("btn_export_csv")) {
             Text(stringResource(R.string.btn_export_csv))
         }
-        OutlinedButton(onClick = onExportPlainText, modifier = Modifier.height(48.dp).testTag("btn_export_txt")) {
+        OutlinedButton(onClick = onExportPlainText, modifier = Modifier.heightIn(min = 48.dp).testTag("btn_export_txt")) {
             Text(stringResource(R.string.btn_export_txt))
         }
-        OutlinedButton(onClick = onImportCsv, modifier = Modifier.height(48.dp).testTag("btn_import_csv")) {
+        OutlinedButton(onClick = onImportCsv, modifier = Modifier.heightIn(min = 48.dp).testTag("btn_import_csv")) {
             Text(stringResource(R.string.btn_import_csv))
         }
         Button(
             onClick = if (isPro) onGeneratePdf else onOpenProPass,
-            modifier = Modifier.height(48.dp).testTag("btn_export_pdf"),
+            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_export_pdf"),
         ) {
             Text(if (isPro) stringResource(R.string.btn_pdf_appraisal) else stringResource(R.string.btn_pdf_appraisal_pro))
         }
@@ -378,7 +369,7 @@ private fun EmptyVaultCard(
                     onClick = onGoToDeck,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("btn_empty_go_deck"),
                 ) {
                     Text(stringResource(R.string.btn_decode_first_pressing))
@@ -387,7 +378,7 @@ private fun EmptyVaultCard(
                     onClick = onSeedSampleCrate,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("btn_seed_sample_crate"),
                 ) {
                     Text(stringResource(R.string.btn_load_sample_crate))
@@ -504,7 +495,7 @@ private fun RecordActionsRow(
     onDeleteClick: () -> Unit,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        TextButton(onClick = onPinNowSpinning, modifier = Modifier.height(48.dp)) {
+        TextButton(onClick = onPinNowSpinning, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(
                 if (isNowSpinning) stringResource(R.string.badge_now_spinning) else stringResource(R.string.btn_pin_spinning),
                 fontWeight = if (isNowSpinning) FontWeight.Bold else FontWeight.Medium,
@@ -512,7 +503,7 @@ private fun RecordActionsRow(
         }
         TextButton(
             onClick = onDeleteClick,
-            modifier = Modifier.height(48.dp).testTag("btn_delete_record_$recordId"),
+            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_delete_record_$recordId"),
         ) {
             Text(text = stringResource(R.string.btn_delete), color = MaterialTheme.colorScheme.error)
         }

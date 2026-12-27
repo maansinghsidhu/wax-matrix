@@ -148,13 +148,13 @@ private fun SheetUtilityButtons(
     ) {
         OutlinedButton(
             onClick = onRestorePurchases,
-            modifier = Modifier.height(48.dp).testTag("btn_restore_purchases"),
+            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_restore_purchases"),
         ) {
             Text(stringResource(R.string.btn_restore_purchases))
         }
         OutlinedButton(
             onClick = onRefreshWidget,
-            modifier = Modifier.height(48.dp).testTag("btn_refresh_widget"),
+            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_refresh_widget"),
         ) {
             Text(stringResource(R.string.btn_refresh_widget))
         }
@@ -200,7 +200,7 @@ private fun PendingPurchaseNotice() {
 @Composable
 private fun PrivacyFooter(onOpenPrivacy: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        TextButton(onClick = onOpenPrivacy, modifier = Modifier.height(48.dp)) {
+        TextButton(onClick = onOpenPrivacy, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(R.string.btn_privacy_policy))
         }
         Text(
@@ -322,7 +322,7 @@ private fun CloudSyncSection(
             if (cloudSync.signedInEmail == null) {
                 OutlinedButton(
                     onClick = onSignInGoogle,
-                    modifier = Modifier.height(48.dp).testTag("btn_google_signin"),
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("btn_google_signin"),
                 ) {
                     Text(stringResource(R.string.btn_google_signin))
                 }
@@ -330,11 +330,11 @@ private fun CloudSyncSection(
                 Button(
                     onClick = onSyncCloud,
                     enabled = !cloudSync.isSyncing && isPro,
-                    modifier = Modifier.height(48.dp).testTag("btn_cloud_sync_now"),
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("btn_cloud_sync_now"),
                 ) {
                     Text(stringResource(R.string.btn_sync_now))
                 }
-                OutlinedButton(onClick = onSignOutCloud, modifier = Modifier.height(48.dp)) {
+                OutlinedButton(onClick = onSignOutCloud, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.btn_sign_out))
                 }
             }

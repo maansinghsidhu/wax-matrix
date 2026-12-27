@@ -52,6 +52,7 @@ sealed interface WaxAction {
     data object GeneratePdf : Vault
     data object ClearExportUris : Vault
     data class ImportCsv(val csvText: String, val context: Context?) : Vault
+    data class ImportCsvUri(val uri: Uri, val context: Context) : Vault
 
     data class LaunchPurchase(val activity: Activity, val productId: String) : Settings
     data object RestorePurchases : Settings

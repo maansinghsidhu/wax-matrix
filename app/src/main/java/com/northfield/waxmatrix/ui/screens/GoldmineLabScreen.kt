@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,7 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -166,7 +167,7 @@ private fun GoldmineLedgerCard(
                 onClick = onSaveGradedRecord,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("btn_save_graded_record"),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
@@ -284,7 +285,7 @@ private fun DefectChecklistSection(
                     val selected = defect in selectedDefects
                     Surface(
                         modifier = Modifier
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("defect_${defect.name}")
                             .clickable { onToggleDefect(defect) }
                             .border(
@@ -304,7 +305,7 @@ private fun DefectChecklistSection(
                         },
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
@@ -410,7 +411,7 @@ private fun AiScannerHeader(isPro: Boolean) {
 @Composable
 private fun AiPhotoActionRow(onSelectPhoto: (Uri?) -> Unit) {
     val context = LocalContext.current
-    var pendingCaptureUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingCaptureUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
     ) { uri -> if (uri != null) onSelectPhoto(uri) }
@@ -432,11 +433,11 @@ private fun AiPhotoActionRow(onSelectPhoto: (Uri?) -> Unit) {
             onClick = {
                 photoPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             },
-            modifier = Modifier.height(48.dp).testTag("btn_pick_deadwax_photo"),
+            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_pick_deadwax_photo"),
         ) { Text(stringResource(R.string.btn_pick_photo)) }
         OutlinedButton(
             onClick = { cameraPermissionLauncher.launch(Manifest.permission.CAMERA) },
-            modifier = Modifier.height(48.dp).testTag("btn_capture_deadwax_photo"),
+            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_capture_deadwax_photo"),
         ) { Text(stringResource(R.string.btn_capture_photo)) }
     }
 }
@@ -452,7 +453,7 @@ private fun AiAnalyzeButton(
         enabled = !isScanning,
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .heightIn(min = 48.dp)
             .testTag("btn_run_ai_scan"),
     ) {
         if (isScanning) {
@@ -513,7 +514,7 @@ private fun AiResultPreview(
                 onClick = onApplyAiScan,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("btn_apply_ai_scan"),
             ) {
                 Text(stringResource(R.string.btn_apply_to_deck))

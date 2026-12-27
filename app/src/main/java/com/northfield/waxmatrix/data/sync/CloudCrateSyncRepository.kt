@@ -62,7 +62,7 @@ class FirebaseCloudCrateSyncRepository(
         _state.update {
             it.copy(
                 isFirebaseReady = firebaseReady,
-                signedInEmail = currentEmail ?: prefs.lastSyncedEmail,
+                signedInEmail = currentEmail,
                 lastSyncEpochMs = prefs.lastCloudSyncEpochMs,
             )
         }

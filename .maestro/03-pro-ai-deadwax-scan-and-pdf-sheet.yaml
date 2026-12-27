@@ -1,0 +1,74 @@
+appId: com.northfield.waxmatrix
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "btn_open_settings"
+    timeout: 15000
+- tapOn:
+    id: "btn_open_settings"
+- extendedWaitUntil:
+    visible:
+      id: "switch_debug_pro_preview"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "switch_debug_pro_preview"
+    direction: DOWN
+- tapOn:
+    id: "switch_debug_pro_preview"
+- scrollUntilVisible:
+    element:
+      id: "btn_close_settings"
+    direction: UP
+- tapOn:
+    id: "btn_close_settings"
+- extendedWaitUntil:
+    visible:
+      text: "PRO"
+    timeout: 10000
+- tapOn:
+    id: "nav_grader"
+- extendedWaitUntil:
+    visible:
+      id: "btn_run_ai_scan"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "btn_run_ai_scan"
+    direction: DOWN
+- tapOn:
+    id: "btn_run_ai_scan"
+- extendedWaitUntil:
+    visible:
+      id: "ai_scan_result_card"
+    timeout: 15000
+- takeScreenshot: "03-pro-ai-deadwax-scan"
+- scrollUntilVisible:
+    element:
+      id: "btn_apply_ai_scan"
+    direction: DOWN
+- tapOn:
+    id: "btn_apply_ai_scan"
+- extendedWaitUntil:
+    visible:
+      id: "btn_save_to_crate"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "btn_save_to_crate"
+    direction: DOWN
+- tapOn:
+    id: "btn_save_to_crate"
+- extendedWaitUntil:
+    visible:
+      id: "btn_export_pdf"
+    timeout: 10000
+- tapOn:
+    id: "btn_export_pdf"
+- extendedWaitUntil:
+    visible:
+      text: ".*Appraisal.*"
+    timeout: 15000
+- takeScreenshot: "03-pdf-appraisal-sheet"

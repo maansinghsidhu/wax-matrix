@@ -2,9 +2,13 @@ package com.northfield.waxmatrix.ui
 
 import android.content.Context
 import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.northfield.waxmatrix.AppContainer
 import com.northfield.waxmatrix.data.ai.DeadwaxAiRepository
 import com.northfield.waxmatrix.data.billing.BillingRepository
@@ -86,13 +90,27 @@ class WaxMatrixViewModel(
     private val aiRepository: DeadwaxAiRepository,
     private val cloudSyncRepository: CloudCrateSyncRepository,
     pdfGenerator: PdfAppraisalGenerator,
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
 
     private val coordinator = CrateCoordinator(dao, preferencesStore, cloudSyncRepository, pdfGenerator)
-    private val navState = MutableStateFlow(WaxDestination.DECK)
+    private val navState = MutableStateFlow(
+        WaxDestination.entries.firstOrNull { it.name == savedStateHandle.get<String>(KEY_NAV) } ?: WaxDestination.DECK,
+    )
     private val showSettingsState = MutableStateFlow(false)
-    private val deckState = MutableStateFlow(MatrixDeckUiState())
-    private val labState = MutableStateFlow(GoldmineLabUiState())
+    private val deckState = MutableStateFlow(
+        MatrixDeckUiState(
+            artist = savedStateHandle.get<String>(KEY_ARTIST).orEmpty(),
+            albumTitle = savedStateHandle.get<String>(KEY_ALBUM).orEmpty(),
+            sideAInput = savedStateHandle.get<String>(KEY_SIDE_A).orEmpty(),
+            sideBInput = savedStateHandle.get<String>(KEY_SIDE_B).orEmpty(),
+        ),
+    )
+    private val labState = MutableStateFlow(
+        GoldmineLabUiState(
+            baseMintValueInput = savedStateHandle.get<String>(KEY_BASE_NM) ?: "60",
+        ),
+    )
     private val searchState = MutableStateFlow("")
     private val filterState = MutableStateFlow<PressingVerdict?>(null)
     private val pendingDeleteState = MutableStateFlow<CrateRecord?>(null)
@@ -202,10 +220,21 @@ class WaxMatrixViewModel(
 
     private fun handleNavAndDeck(action: WaxAction.NavAndDeck) {
         when (action) {
-            is WaxAction.SelectDestination -> navState.value = action.destination
+            is WaxAction.SelectDestination -> {
+                navState.value = action.destination
+                savedStateHandle[KEY_NAV] = action.destination.name
+            }
             is WaxAction.SetSettingsVisible -> showSettingsState.value = action.visible
-            is WaxAction.UpdateArtist -> deckState.update { it.copy(artist = action.value.take(120)) }
-            is WaxAction.UpdateAlbum -> deckState.update { it.copy(albumTitle = action.value.take(120)) }
+            is WaxAction.UpdateArtist -> {
+                val v = action.value.take(120)
+                savedStateHandle[KEY_ARTIST] = v
+                deckState.update { it.copy(artist = v) }
+            }
+            is WaxAction.UpdateAlbum -> {
+                val v = action.value.take(120)
+                savedStateHandle[KEY_ALBUM] = v
+                deckState.update { it.copy(albumTitle = v) }
+            }
             is WaxAction.UpdateSideA -> updateSideInput(sideA = action.value.take(140), sideB = null)
             is WaxAction.UpdateSideB -> updateSideInput(sideA = null, sideB = action.value.take(140))
             is WaxAction.SelectRing -> {
@@ -267,7 +296,8 @@ class WaxMatrixViewModel(
             WaxAction.DismissPlainText -> exportArtifactsState.update { it.copy(third = null) }
             WaxAction.GeneratePdf -> generateProPdf()
             WaxAction.ClearExportUris -> exportArtifactsState.update { Triple(null, null, it.third) }
-            is WaxAction.ImportCsv -> importCsv(action.csvText, action.context)
+            is WaxAction.ImportCsv -> launchImport { coordinator.importCsv(action.csvText, action.context) }
+            is WaxAction.ImportCsvUri -> launchImport { coordinator.importCsvUri(action.uri, action.context) }
         }
     }
 
@@ -303,12 +333,15 @@ class WaxMatrixViewModel(
         deckState.update { cur ->
             val a = sideA ?: cur.sideAInput
             val b = sideB ?: cur.sideBInput
+            savedStateHandle[KEY_SIDE_A] = a
+            savedStateHandle[KEY_SIDE_B] = b
             cur.copy(sideAInput = a, sideBInput = b, parseResult = DeadwaxMatrixParser.parse(a, b, cur.selectedRing))
         }
     }
 
     private fun updateBaseMint(raw: String) {
         val cleaned = raw.filter { it.isDigit() || it == '.' }.take(9)
+        savedStateHandle[KEY_BASE_NM] = cleaned
         val parsed = cleaned.toDoubleOrNull() ?: 0.0
         labState.update { cur ->
             cur.copy(baseMintValueInput = cleaned, gradeResult = GoldmineGradingEngine.evaluate(cur.selectedDefects, parsed))
@@ -431,9 +464,9 @@ class WaxMatrixViewModel(
         }
     }
 
-    private fun importCsv(csvText: String, context: Context?) {
+    private fun launchImport(block: suspend () -> Result<Int>) {
         viewModelScope.launch {
-            coordinator.importCsv(csvText, context).onSuccess { count ->
+            block().onSuccess { count ->
                 bannerState.value = if (count == 0) {
                     "No valid vinyl records found in CSV import."
                 } else {
@@ -462,18 +495,25 @@ class WaxMatrixViewModel(
     )
 
     companion object {
-        fun factory(container: AppContainer): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                    WaxMatrixViewModel(
-                        dao = container.database.crateRecordDao(),
-                        preferencesStore = container.preferencesStore,
-                        billingRepository = container.billingRepository,
-                        aiRepository = container.deadwaxAiRepository,
-                        cloudSyncRepository = container.cloudSyncRepository,
-                        pdfGenerator = container.pdfAppraisalGenerator,
-                    ) as T
+        private const val KEY_NAV = "nav_dest"
+        private const val KEY_ARTIST = "deck_artist"
+        private const val KEY_ALBUM = "deck_album"
+        private const val KEY_SIDE_A = "deck_side_a"
+        private const val KEY_SIDE_B = "deck_side_b"
+        private const val KEY_BASE_NM = "lab_base_nm"
+
+        fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                WaxMatrixViewModel(
+                    dao = container.database.crateRecordDao(),
+                    preferencesStore = container.preferencesStore,
+                    billingRepository = container.billingRepository,
+                    aiRepository = container.deadwaxAiRepository,
+                    cloudSyncRepository = container.cloudSyncRepository,
+                    pdfGenerator = container.pdfAppraisalGenerator,
+                    savedStateHandle = createSavedStateHandle(),
+                )
             }
+        }
     }
 }

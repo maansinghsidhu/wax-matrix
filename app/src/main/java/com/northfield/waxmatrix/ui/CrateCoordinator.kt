@@ -12,6 +12,9 @@ import com.northfield.waxmatrix.domain.CrateSanitizer
 import com.northfield.waxmatrix.domain.CrateValuationCalculator
 import com.northfield.waxmatrix.domain.SamplePressingCatalog
 import com.northfield.waxmatrix.widget.NowSpinningGlanceWidget
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.util.Locale
 
 internal class CrateCoordinator(
@@ -43,6 +46,27 @@ internal class CrateCoordinator(
             return Result.failure(IllegalStateException("Save at least one record in Crate Vault before generating an appraisal PDF."))
         }
         return pdfGenerator.generateAppraisalPdf(all).map { it to all.size }
+    }
+
+    suspend fun importCsvUri(uri: Uri, context: Context): Result<Int> = withContext(Dispatchers.IO) {
+        val text = runCatching {
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                val out = ByteArrayOutputStream()
+                val buf = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    val read = stream.read(buf)
+                    if (read <= 0) break
+                    total += read
+                    if (total > CrateSanitizer.MAX_IMPORT_BYTES) {
+                        return@withContext Result.failure(IllegalArgumentException("Import file exceeds 2 MB safety limit."))
+                    }
+                    out.write(buf, 0, read)
+                }
+                out.toString(Charsets.UTF_8.name())
+            } ?: ""
+        }.getOrElse { return@withContext Result.failure(it) }
+        importCsv(text, context)
     }
 
     suspend fun importCsv(csvText: String, context: Context?): Result<Int> {

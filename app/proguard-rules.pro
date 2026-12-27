@@ -1,7 +1,7 @@
 # WaxMatrix R8 Full-Mode ProGuard Rules
 
 # Keep Kotlin Serialization models & serializers
--keepattributes *Annotation*, InnerClasses
+-keepattributes *Annotation*, InnerClasses, EnclosingMethod, Signature
 -dontnote kotlinx.serialization.**
 -keepclassmembers class kotlinx.serialization.json.** { *** Companion; }
 -keepclasseswithmembers class kotlinx.serialization.json.** { kotlinx.serialization.KSerializer serializer(...); }
@@ -28,11 +28,14 @@
 -keep class com.google.firebase.ai.** { *; }
 -keep class com.google.firebase.auth.** { *; }
 -keep class com.google.firebase.firestore.** { *; }
--keepattributes Signature
 
 # Jetpack Glance Widgets
--keep class * extends androidx.glance.appwidget.GlanceAppWidget
--keep class * extends androidx.glance.appwidget.GlanceAppWidgetReceiver
+-keep class * extends androidx.glance.appwidget.GlanceAppWidget {
+    <init>(...);
+}
+-keep class * extends androidx.glance.appwidget.GlanceAppWidgetReceiver {
+    <init>(...);
+}
 
 # Credential Manager & Google ID
 -keep class androidx.credentials.** { *; }

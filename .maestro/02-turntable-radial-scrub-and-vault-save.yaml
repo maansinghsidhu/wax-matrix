@@ -1,0 +1,38 @@
+appId: com.northfield.waxmatrix
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "turntable_platter_dial"
+    timeout: 15000
+- tapOn:
+    id: "ring_chip_RCA_DEEP_GROOVE"
+- assertVisible:
+    text: ".*RCA 1\" Deep Groove.*"
+- scrollUntilVisible:
+    element:
+      id: "preset_zeppelin_rl"
+    direction: DOWN
+- tapOn:
+    id: "preset_zeppelin_rl"
+- scrollUntilVisible:
+    element:
+      id: "verdict_title"
+    direction: DOWN
+- assertVisible:
+    text: "First-Press Candidate"
+- takeScreenshot: "02-turntable-dial-preset"
+- scrollUntilVisible:
+    element:
+      id: "btn_save_to_crate"
+    direction: DOWN
+- tapOn:
+    id: "btn_save_to_crate"
+- extendedWaitUntil:
+    visible:
+      id: "vault_total_value"
+    timeout: 10000
+- assertVisible:
+    text: ".*Led Zeppelin.*"
+- takeScreenshot: "02-crate-vault-saved"
