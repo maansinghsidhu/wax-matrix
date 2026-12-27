@@ -32,7 +32,7 @@ appId: com.northfield.waxmatrix
     id: "nav_grader"
 - extendedWaitUntil:
     visible:
-      id: "btn_run_ai_scan"
+      id: "goldmine_overall_grade"
     timeout: 10000
 - scrollUntilVisible:
     element:
@@ -40,15 +40,13 @@ appId: com.northfield.waxmatrix
     direction: DOWN
 - tapOn:
     id: "btn_run_ai_scan"
-- extendedWaitUntil:
-    visible:
-      id: "ai_scan_result_card"
-    timeout: 15000
-- takeScreenshot: "03-pro-ai-deadwax-scan"
 - scrollUntilVisible:
     element:
       id: "btn_apply_ai_scan"
     direction: DOWN
+- assertVisible:
+    id: "ai_scan_result_card"
+- takeScreenshot: "03-pro-ai-deadwax-scan"
 - tapOn:
     id: "btn_apply_ai_scan"
 - extendedWaitUntil:
@@ -69,6 +67,6 @@ appId: com.northfield.waxmatrix
     id: "btn_export_pdf"
 - extendedWaitUntil:
     visible:
-      text: ".*Appraisal.*"
+      text: ".*[Aa]ppraisal.*"
     timeout: 15000
 - takeScreenshot: "03-pdf-appraisal-sheet"

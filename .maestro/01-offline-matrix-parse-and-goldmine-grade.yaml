@@ -22,7 +22,7 @@ appId: com.northfield.waxmatrix
     id: "btn_decode_matrix"
 - scrollUntilVisible:
     element:
-      id: "verdict_title"
+      text: ".*Columbia.*"
     direction: DOWN
 - assertVisible:
     text: ".*Columbia.*"

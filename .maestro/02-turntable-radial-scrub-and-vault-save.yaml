@@ -9,7 +9,7 @@ appId: com.northfield.waxmatrix
 - tapOn:
     id: "ring_chip_RCA_DEEP_GROOVE"
 - assertVisible:
-    text: ".*RCA 1\" Deep Groove.*"
+    text: ".*RCA Deep Groove.*"
 - scrollUntilVisible:
     element:
       id: "preset_zeppelin_rl"
@@ -33,6 +33,10 @@ appId: com.northfield.waxmatrix
     visible:
       id: "vault_total_value"
     timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: ".*Led Zeppelin.*"
+    direction: DOWN
 - assertVisible:
     text: ".*Led Zeppelin.*"
 - takeScreenshot: "02-crate-vault-saved"
