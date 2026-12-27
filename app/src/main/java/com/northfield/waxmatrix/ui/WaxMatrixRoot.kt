@@ -202,6 +202,7 @@ private fun ProPassBadgeButton(isPro: Boolean, onClick: () -> Unit) {
                 text = if (isPro) "PRO" else stringResource(R.string.btn_pro_pass),
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                 color = if (isPro) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.primary,
+                modifier = Modifier.testTag("btn_pro_badge_text"),
             )
         }
     }

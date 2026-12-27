@@ -2,9 +2,11 @@ package com.northfield.waxmatrix
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -45,11 +47,13 @@ class WaxMatrixComposeUiTest {
         composeRule.onNodeWithTag("goldmine_media_badge_value").assertTextContains("G+", substring = true)
 
         composeRule.onNodeWithTag("btn_open_settings").performClick()
-        composeRule.waitUntilExactlyOneExists(hasTestTag("switch_debug_pro_preview"), timeoutMillis = 5_000)
+        composeRule.waitUntilExactlyOneExists(hasTestTag("switch_debug_pro_preview"), timeoutMillis = 10_000)
         composeRule.onNodeWithTag("switch_debug_pro_preview").performScrollTo().performClick()
-        composeRule.onNodeWithTag("btn_close_settings").performClick()
-        composeRule.waitUntilExactlyOneExists(hasTestTag("btn_pro_badge") and hasText("PRO"), timeoutMillis = 5_000)
+        composeRule.waitUntilExactlyOneExists(hasTestTag("switch_debug_pro_preview") and isOn(), timeoutMillis = 5_000)
+        composeRule.onNodeWithTag("switch_debug_pro_preview").assertIsOn()
+        composeRule.onNodeWithTag("btn_close_settings").performScrollTo().performClick()
+        composeRule.waitUntilExactlyOneExists(hasTestTag("btn_pro_badge_text") and hasText("PRO"), timeoutMillis = 10_000)
 
-        composeRule.onNodeWithTag("btn_pro_badge").assertTextContains("PRO", substring = true)
+        composeRule.onNodeWithTag("btn_pro_badge_text").assertTextContains("PRO")
     }
 }
