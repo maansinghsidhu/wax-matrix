@@ -51,7 +51,7 @@ appId: com.northfield.waxmatrix
     id: "btn_apply_ai_scan"
 - extendedWaitUntil:
     visible:
-      id: "btn_save_to_crate"
+      id: "turntable_platter_dial"
     timeout: 10000
 - scrollUntilVisible:
     element:
