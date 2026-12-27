@@ -54,8 +54,8 @@ class WaxMatrixComposeUiTest {
         composeRule.waitUntilExactlyOneExists(hasTestTag("switch_debug_pro_preview") and isOn(), timeoutMillis = 10_000)
         composeRule.onNodeWithTag("switch_debug_pro_preview").assertIsOn()
         composeRule.onNodeWithTag("btn_close_settings").performScrollTo().performClick()
-        composeRule.waitUntilExactlyOneExists(hasTestTag("btn_pro_badge_text") and hasText("PRO"), timeoutMillis = 10_000)
+        composeRule.waitUntilExactlyOneExists(hasTestTag("btn_pro_badge") and hasText("PRO"), timeoutMillis = 10_000)
 
-        composeRule.onNodeWithTag("btn_pro_badge_text").assertTextContains("PRO")
+        composeRule.onNodeWithTag("btn_pro_badge").assertTextContains("PRO")
     }
 }
