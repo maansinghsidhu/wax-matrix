@@ -213,20 +213,27 @@ private suspend fun PointerInputScope.handlePlatterScrubGesture(
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
         var decided = false
-        while (true) {
-            val event = awaitPointerEvent()
-            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-            if (!change.pressed) break
-            if (!decided) {
-                val dx = abs(change.position.x - down.position.x)
-                val dy = abs(change.position.y - down.position.y)
-                if (dx <= viewConfiguration.touchSlop && dy <= viewConfiguration.touchSlop) continue
-                decided = true
-                if (dx < dy * 0.75f) break
+        var tracking = true
+        while (tracking) {
+            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+            if (change == null || !change.pressed) {
+                tracking = false
+            } else {
+                if (!decided) {
+                    val dx = abs(change.position.x - down.position.x)
+                    val dy = abs(change.position.y - down.position.y)
+                    if (dx > viewConfiguration.touchSlop || dy > viewConfiguration.touchSlop) {
+                        decided = true
+                        tracking = dx >= dy * 0.75f
+                    }
+                }
+                if (decided && tracking) {
+                    change.consume()
+                    val center = Offset(size.width / 2f, size.height / 2f)
+                    val snapped = angleToNearestRing(center, change.position)
+                    if (snapped != currentRing()) onRingSnap(snapped)
+                }
             }
-            change.consume()
-            val snapped = angleToNearestRing(Offset(size.width / 2f, size.height / 2f), change.position)
-            if (snapped != currentRing()) onRingSnap(snapped)
         }
     }
 }
