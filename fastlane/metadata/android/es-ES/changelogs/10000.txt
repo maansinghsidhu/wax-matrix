@@ -1,0 +1,1 @@
+¡Lanzamiento inicial v1.0.0 de WaxMatrix! Decodificador offline, laboratorio Goldmine, calibre de anillos y base de datos de colección.

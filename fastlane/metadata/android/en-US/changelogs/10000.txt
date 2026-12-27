@@ -1,0 +1,1 @@
+Initial v1.0.0 release of WaxMatrix! Offline deadwax decoder, Goldmine grading lab, pressing ring gauge, crate vault SQLite database, and optional Pro Gemini macro reader.

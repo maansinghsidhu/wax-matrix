@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_decode"
+        android:shortcutId="decode_matrix"
+        android:shortcutLongLabel="@string/shortcut_decode_long"
+        android:shortcutShortLabel="@string/shortcut_decode_short">
+        <intent
+            android:action="com.northfield.waxmatrix.ACTION_OPEN_DECK"
+            android:targetClass="com.northfield.waxmatrix.MainActivity"
+            android:targetPackage="com.northfield.waxmatrix" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_grade"
+        android:shortcutId="grade_vinyl"
+        android:shortcutLongLabel="@string/shortcut_grade_long"
+        android:shortcutShortLabel="@string/shortcut_grade_short">
+        <intent
+            android:action="com.northfield.waxmatrix.ACTION_OPEN_GRADER"
+            android:targetClass="com.northfield.waxmatrix.MainActivity"
+            android:targetPackage="com.northfield.waxmatrix" />
+    </shortcut>
+</shortcuts>

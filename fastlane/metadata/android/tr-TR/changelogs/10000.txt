@@ -1,0 +1,1 @@
+WaxMatrix v1.0.0 ilk sürümü! Çevrimdışı matriks çözücü, Goldmine laboratuvarı, halka ölçer ve yerel kasa veritabanı.

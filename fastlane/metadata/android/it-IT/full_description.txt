@@ -1,0 +1,11 @@
+WaxMatrix è l'app definitiva per la perizia di vinili e la decodifica di matrici (deadwax) per collezionisti e DJ.
+
+Caratteristiche principali:
+• Decodificatore Matrice Offline: Identifica impianti di stampa (Columbia, RTI, Optimal), ingegneri ed epoche vintage.
+• Calibro Anello di Stampa: Strumento ottico integrato da 1.00" a 2.875".
+• Laboratorio Goldmine: Calcolatore professionale di condizioni con analisi difetti.
+• Crate Vault: Database locale crittografato Room per gestire l'intera collezione.
+• Lettore IA Gemini 2.5 Flash: Lettura macro opzionale per matrici complesse.
+• Esportazione CSV e Testo: Condividi e fai il backup del tuo inventario.
+• Perizie in PDF: Genera documenti completi per assicurazioni.
+• Cloud Sync: Utilizzo offline gratuito con Pass Pro opzionale.

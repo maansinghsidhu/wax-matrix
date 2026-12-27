@@ -1,0 +1,11 @@
+WaxMatrix é o laboratório definitivo de avaliação de vinil e decodificação de matrizes (deadwax) para colecionadores exigentes.
+
+Principais Recursos:
+• Decodificador de Sulco Offline: Identifique plantas de prensagem (Columbia, RTI, Optimal), engenheiros e épocas vintage.
+• Calibre de Anel de Prensagem: Ferramenta óptica integrada de 1.00" a 2.875".
+• Laboratório Goldmine: Calculadora profissional de condição com análise de defeitos.
+• Crate Vault: Banco de dados local criptografado Room para toda sua coleção com valoração.
+• Leitor IA Gemini 2.5 Flash: Leitura macro opcional para matrizes complexas.
+• Exportação CSV e Texto: Faça backup e compartilhe seu inventário facilmente.
+• Relatórios PDF: Gere folhas de avaliação completas para seguros.
+• Sincronização em Nuvem: Uso offline gratuito com Passe Pro opcional.

@@ -1,0 +1,11 @@
+WaxMatrix adalah aplikasi offline terbaik untuk penilaian piringan hitam dan dekode matriks runout bagi para kolektor dan audiofil.
+
+Fitur Utama:
+• Dekoder Matriks Offline: Identifikasi pabrik pressing, engineer, dan era vintage secara instan.
+• Pengukur Cincin Pressing: Alat ukur optik bawaan 1.00" hingga 2.875".
+• Lab Penilaian Goldmine: Kalkulator profesional untuk penilaian kondisi Near-Mint hingga Poor.
+• Crate Vault: Database Room lokal terenkripsi untuk seluruh koleksi piringan hitam Anda.
+• Pembaca AI Gemini 2.5 Flash: Pembacaan makro opsional untuk etsa manual yang rumit.
+• Ekspor CSV &amp; Teks: Cadangkan dan bagikan inventaris koleksi Anda.
+• Laporan Penilaian PDF: Buat lembar penilaian komprehensif untuk arsip.
+• Mode Dual &amp; Cloud: Penggunaan offline gratis dengan opsi Pro Pass.

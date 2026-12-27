@@ -1,0 +1,1 @@
+Rilis awal v1.0.0 WaxMatrix! Dekoder runout offline, lab Goldmine, pengukur cincin, dan database koleksi.
