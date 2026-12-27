@@ -279,8 +279,8 @@ class PlayBillingRepository(
             )
             .build()
 
-        client.queryProductDetailsAsync(subsParams) { queryResult ->
-            if (queryResult.billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
+        client.queryProductDetailsAsync(subsParams) { billingResult, queryResult ->
+            if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
                 cacheAndUpdateOffers(queryResult.productDetailsList)
             }
         }
@@ -296,8 +296,8 @@ class PlayBillingRepository(
             )
             .build()
 
-        client.queryProductDetailsAsync(inAppParams) { queryResult ->
-            if (queryResult.billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
+        client.queryProductDetailsAsync(inAppParams) { billingResult, queryResult ->
+            if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
                 cacheAndUpdateOffers(queryResult.productDetailsList)
             }
         }

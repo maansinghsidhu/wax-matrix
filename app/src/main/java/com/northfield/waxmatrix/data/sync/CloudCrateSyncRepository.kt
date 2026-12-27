@@ -215,7 +215,7 @@ class FirebaseCloudCrateSyncRepository(
         runCatching { FirebaseApp.getApps(context).isNotEmpty() }.getOrDefault(false)
 
     private fun tenantAuth(): FirebaseAuth =
-        FirebaseAuth.getInstance().apply { tenantId = BuildConfig.FIREBASE_TENANT_ID }
+        FirebaseAuth.getInstance().apply { setTenantId(BuildConfig.FIREBASE_TENANT_ID) }
 
     private fun namedFirestore(): FirebaseFirestore =
         FirebaseFirestore.getInstance(FirebaseApp.getInstance(), BuildConfig.FIRESTORE_DATABASE_ID)
