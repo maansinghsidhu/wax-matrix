@@ -107,6 +107,7 @@ class PlayBillingRepository(
     private val productDetailsMap = mutableMapOf<String, ProductDetails>()
     private var billingClient: BillingClient? = null
     private var isConnecting = false
+
     @Volatile
     private var userModifiedDebugPreview = false
 
