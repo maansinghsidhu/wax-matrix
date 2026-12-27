@@ -2,6 +2,7 @@ package com.northfield.waxmatrix.data.local
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
@@ -9,16 +10,16 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
+import androidx.datastore.preferences.preferencesDataStoreFile
 import com.northfield.waxmatrix.domain.PressingRingProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-
-private val Context.waxDataStore: DataStore<Preferences> by preferencesDataStore(name = "wax_matrix_prefs")
+import java.util.concurrent.ConcurrentHashMap
 
 data class WaxPreferences(
     val useDynamicColor: Boolean = false,
@@ -33,7 +34,9 @@ data class WaxPreferences(
     val crateCount: Int = 0,
 )
 
-class PreferencesStore(private val context: Context) {
+class PreferencesStore(context: Context) {
+
+    private val dataStore: DataStore<Preferences> = getOrCreateDataStore(context.applicationContext)
 
     private object Keys {
         val USE_DYNAMIC_COLOR = booleanPreferencesKey("use_dynamic_color")
@@ -48,29 +51,30 @@ class PreferencesStore(private val context: Context) {
         val WIDGET_CRATE_COUNT = intPreferencesKey("widget_crate_count")
     }
 
-    val preferencesFlow: Flow<WaxPreferences> = context.waxDataStore.data
+    val preferencesFlow: Flow<WaxPreferences> = dataStore.data
         .map { prefs -> mapPrefs(prefs) }
+        .catch { emit(WaxPreferences()) }
         .flowOn(Dispatchers.IO)
 
     suspend fun snapshot(): WaxPreferences = withContext(Dispatchers.IO) {
-        mapPrefs(context.waxDataStore.data.first())
+        runCatching { mapPrefs(dataStore.data.first()) }.getOrDefault(WaxPreferences())
     }
 
     suspend fun setUseDynamicColor(enabled: Boolean) {
         withContext(Dispatchers.IO) {
-            context.waxDataStore.edit { it[Keys.USE_DYNAMIC_COLOR] = enabled }
+            dataStore.edit { it[Keys.USE_DYNAMIC_COLOR] = enabled }
         }
     }
 
     suspend fun setDebugProPreview(enabled: Boolean) {
         withContext(Dispatchers.IO) {
-            context.waxDataStore.edit { it[Keys.DEBUG_PRO_PREVIEW] = enabled }
+            dataStore.edit { it[Keys.DEBUG_PRO_PREVIEW] = enabled }
         }
     }
 
     suspend fun setActiveBillingProductId(productId: String?) {
         withContext(Dispatchers.IO) {
-            context.waxDataStore.edit {
+            dataStore.edit {
                 if (productId == null) {
                     it.remove(Keys.ACTIVE_PRODUCT_ID)
                 } else {
@@ -82,13 +86,13 @@ class PreferencesStore(private val context: Context) {
 
     suspend fun setSelectedRingProfile(profile: PressingRingProfile) {
         withContext(Dispatchers.IO) {
-            context.waxDataStore.edit { it[Keys.SELECTED_RING] = profile.name }
+            dataStore.edit { it[Keys.SELECTED_RING] = profile.name }
         }
     }
 
     suspend fun updateCloudSyncMeta(email: String?, syncEpochMs: Long) {
         withContext(Dispatchers.IO) {
-            context.waxDataStore.edit {
+            dataStore.edit {
                 if (email == null) {
                     it.remove(Keys.LAST_SYNCED_EMAIL)
                 } else {
@@ -106,7 +110,7 @@ class PreferencesStore(private val context: Context) {
         crateCount: Int,
     ) {
         withContext(Dispatchers.IO) {
-            context.waxDataStore.edit {
+            dataStore.edit {
                 it[Keys.WIDGET_NOW_TITLE] = nowTitle
                 it[Keys.WIDGET_NOW_META] = nowMeta
                 it[Keys.WIDGET_CRATE_VALUE] = crateTotalUsd
@@ -129,4 +133,15 @@ class PreferencesStore(private val context: Context) {
         crateTotalValueUsd = prefs[Keys.WIDGET_CRATE_VALUE] ?: 0.0,
         crateCount = prefs[Keys.WIDGET_CRATE_COUNT] ?: 0,
     )
+
+    companion object {
+        private val stores = ConcurrentHashMap<String, DataStore<Preferences>>()
+
+        private fun getOrCreateDataStore(appContext: Context): DataStore<Preferences> {
+            val file = appContext.preferencesDataStoreFile("wax_matrix_prefs")
+            return stores.computeIfAbsent(file.canonicalPath) {
+                PreferenceDataStoreFactory.create(produceFile = { file })
+            }
+        }
+    }
 }
