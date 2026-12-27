@@ -45,6 +45,8 @@ import com.northfield.waxmatrix.domain.CrateRecord
 import com.northfield.waxmatrix.domain.CrateSanitizer
 import com.northfield.waxmatrix.domain.PressingVerdict
 import com.northfield.waxmatrix.ui.CrateVaultUiState
+import com.northfield.waxmatrix.ui.WaxAction
+import com.northfield.waxmatrix.ui.components.WaxDestination
 import com.northfield.waxmatrix.ui.theme.TabularMetricStyle
 import java.util.Locale
 
@@ -149,7 +151,7 @@ private fun VaultRecordList(
             item {
                 EmptyVaultCard(
                     hasAnyRecords = state.analytics.recordCount > 0,
-                    onGoToDeck = { onAction(WaxAction.SelectDestination(com.northfield.waxmatrix.ui.components.WaxDestination.DECK)) },
+                    onGoToDeck = { onAction(WaxAction.SelectDestination(WaxDestination.DECK)) },
                     onSeedSampleCrate = { onAction(WaxAction.SeedSampleCrate(context)) },
                 )
             }

@@ -2,7 +2,6 @@ package com.northfield.waxmatrix.ui
 
 import android.content.Context
 import android.net.Uri
-import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -19,7 +18,6 @@ import com.northfield.waxmatrix.data.sync.CloudCrateSyncRepository
 import com.northfield.waxmatrix.data.sync.CloudSyncUiState
 import com.northfield.waxmatrix.domain.CrateAnalytics
 import com.northfield.waxmatrix.domain.CrateRecord
-import com.northfield.waxmatrix.domain.CrateSanitizer
 import com.northfield.waxmatrix.domain.CrateValuationCalculator
 import com.northfield.waxmatrix.domain.DeadwaxMatrixParser
 import com.northfield.waxmatrix.domain.DeadwaxScanResult
@@ -28,10 +26,8 @@ import com.northfield.waxmatrix.domain.GoldmineResult
 import com.northfield.waxmatrix.domain.MatrixParseResult
 import com.northfield.waxmatrix.domain.PressingRingProfile
 import com.northfield.waxmatrix.domain.PressingVerdict
-import com.northfield.waxmatrix.domain.SamplePressingCatalog
 import com.northfield.waxmatrix.domain.VinylDefect
 import com.northfield.waxmatrix.ui.components.WaxDestination
-import com.northfield.waxmatrix.widget.NowSpinningGlanceWidget
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -39,7 +35,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 data class MatrixDeckUiState(
     val artist: String = "",
@@ -89,9 +84,10 @@ class WaxMatrixViewModel(
     private val billingRepository: BillingRepository,
     private val aiRepository: DeadwaxAiRepository,
     private val cloudSyncRepository: CloudCrateSyncRepository,
-    private val pdfGenerator: PdfAppraisalGenerator,
+    pdfGenerator: PdfAppraisalGenerator,
 ) : ViewModel() {
 
+    private val coordinator = CrateCoordinator(dao, preferencesStore, cloudSyncRepository, pdfGenerator)
     private val navState = MutableStateFlow(WaxDestination.DECK)
     private val showSettingsState = MutableStateFlow(false)
     private val deckState = MutableStateFlow(MatrixDeckUiState())
@@ -113,14 +109,7 @@ class WaxMatrixViewModel(
         val q = query.trim()
         val filtered = domainList.filter { rec ->
             (filter == null || rec.pressingVerdict == filter) &&
-                (
-                    q.isBlank() ||
-                        rec.artist.contains(q, ignoreCase = true) ||
-                        rec.albumTitle.contains(q, ignoreCase = true) ||
-                        rec.catalogNumber.contains(q, ignoreCase = true) ||
-                        rec.sideAMatrix.contains(q, ignoreCase = true) ||
-                        rec.pressingPlant.contains(q, ignoreCase = true)
-                    )
+                (q.isBlank() || matchesQuery(rec, q))
         }
         CrateVaultUiState(
             searchQuery = query,
@@ -179,43 +168,10 @@ class WaxMatrixViewModel(
 
     fun dispatch(action: WaxAction) {
         when (action) {
-            is WaxAction.SelectDestination -> navState.value = action.destination
-            is WaxAction.SetSettingsVisible -> showSettingsState.value = action.visible
-            is WaxAction.UpdateArtist -> deckState.update { it.copy(artist = action.value.take(120)) }
-            is WaxAction.UpdateAlbum -> deckState.update { it.copy(albumTitle = action.value.take(120)) }
-            is WaxAction.UpdateSideA -> updateSideInput(sideA = action.value.take(140), sideB = null)
-            is WaxAction.UpdateSideB -> updateSideInput(sideA = null, sideB = action.value.take(140))
-            is WaxAction.SelectRing -> selectRing(action.ring)
-            is WaxAction.ApplyPreset -> applyPreset(action)
-            WaxAction.DecodeMatrix -> updateSideInput(sideA = null, sideB = null)
-            is WaxAction.UpdateBaseMintValue -> updateBaseMint(action.raw)
-            is WaxAction.ToggleDefect -> toggleDefect(action.defect)
-            is WaxAction.SelectPhoto -> labState.update { it.copy(selectedPhotoUri = action.uri, aiError = null) }
-            WaxAction.RunAiScan -> runDeadwaxAiScan()
-            WaxAction.ApplyAiScanToDeck -> applyAiScanToDeck()
-            is WaxAction.SavePressing -> savePressing(action.context, action.openVaultAfter)
-            is WaxAction.SeedSampleCrate -> seedSampleCrate(action.context)
-            is WaxAction.UpdateSearch -> searchState.value = action.query
-            is WaxAction.UpdateFilter -> filterState.value = action.verdict
-            is WaxAction.PinNowSpinning -> pinNowSpinning(action.record, action.context)
-            is WaxAction.RequestDelete -> pendingDeleteState.value = action.record
-            WaxAction.DismissDelete -> pendingDeleteState.value = null
-            is WaxAction.ConfirmDelete -> confirmDelete(action.context)
-            WaxAction.ExportCsv -> exportCsv()
-            WaxAction.PreviewPlainText -> previewPlainText()
-            WaxAction.DismissPlainText -> exportArtifactsState.update { it.copy(third = null) }
-            WaxAction.GeneratePdf -> generateProPdf()
-            WaxAction.ClearExportUris -> exportArtifactsState.update { Triple(null, null, it.third) }
-            is WaxAction.ImportCsv -> importCsv(action.csvText, action.context)
-            is WaxAction.LaunchPurchase -> billingRepository.launchPurchase(action.activity, action.productId)
-            WaxAction.RestorePurchases -> billingRepository.restorePurchases()
-            is WaxAction.ToggleDebugPro -> billingRepository.setDebugProPreview(action.enabled)
-            is WaxAction.ToggleDynamicColor -> viewModelScope.launch { preferencesStore.setUseDynamicColor(action.enabled) }
-            is WaxAction.SignInGoogle -> viewModelScope.launch { cloudSyncRepository.signInWithGoogle(action.context) }
-            WaxAction.SignOutCloud -> viewModelScope.launch { cloudSyncRepository.signOut() }
-            is WaxAction.SyncCloud -> syncCloud(action.context)
-            is WaxAction.RefreshWidget -> refreshWidget(action.context)
-            WaxAction.ClearBanner -> clearBanner()
+            is WaxAction.NavAndDeck -> handleNavAndDeck(action)
+            is WaxAction.Lab -> handleLab(action)
+            is WaxAction.Vault -> handleVault(action)
+            is WaxAction.Settings -> handleSettings(action)
         }
     }
 
@@ -239,6 +195,105 @@ class WaxMatrixViewModel(
         bannerState.value = "Loaded shared photo into Deadwax Photo Scanner."
     }
 
+    private fun handleNavAndDeck(action: WaxAction.NavAndDeck) {
+        when (action) {
+            is WaxAction.SelectDestination -> navState.value = action.destination
+            is WaxAction.SetSettingsVisible -> showSettingsState.value = action.visible
+            is WaxAction.UpdateArtist -> deckState.update { it.copy(artist = action.value.take(120)) }
+            is WaxAction.UpdateAlbum -> deckState.update { it.copy(albumTitle = action.value.take(120)) }
+            is WaxAction.UpdateSideA -> updateSideInput(sideA = action.value.take(140), sideB = null)
+            is WaxAction.UpdateSideB -> updateSideInput(sideA = null, sideB = action.value.take(140))
+            is WaxAction.SelectRing -> {
+                deckState.update { cur ->
+                    val parsed = DeadwaxMatrixParser.parse(cur.sideAInput, cur.sideBInput, action.ring)
+                    cur.copy(selectedRing = action.ring, parseResult = parsed)
+                }
+                viewModelScope.launch { preferencesStore.setSelectedRingProfile(action.ring) }
+            }
+            is WaxAction.ApplyPreset -> {
+                deckState.value = MatrixDeckUiState(
+                    artist = action.artist,
+                    albumTitle = action.album,
+                    sideAInput = action.sideA,
+                    sideBInput = action.sideB,
+                    selectedRing = action.ring,
+                    parseResult = DeadwaxMatrixParser.parse(action.sideA, action.sideB, action.ring),
+                )
+                updateBaseMint(action.baseMintUsd.toInt().toString())
+                bannerState.value = "Loaded pressing preset: ${action.artist} — ${action.album}"
+            }
+            WaxAction.DecodeMatrix -> updateSideInput(sideA = null, sideB = null)
+        }
+    }
+
+    private fun handleLab(action: WaxAction.Lab) {
+        when (action) {
+            is WaxAction.UpdateBaseMintValue -> updateBaseMint(action.raw)
+            is WaxAction.ToggleDefect -> labState.update { cur ->
+                val next = cur.selectedDefects.toMutableSet().apply { if (!add(action.defect)) remove(action.defect) }
+                val baseVal = cur.baseMintValueInput.toDoubleOrNull() ?: 0.0
+                cur.copy(selectedDefects = next, gradeResult = GoldmineGradingEngine.evaluate(next, baseVal))
+            }
+            is WaxAction.SelectPhoto -> labState.update { it.copy(selectedPhotoUri = action.uri, aiError = null) }
+            WaxAction.RunAiScan -> runDeadwaxAiScan()
+            WaxAction.ApplyAiScanToDeck -> applyAiScanToDeck()
+        }
+    }
+
+    private fun handleVault(action: WaxAction.Vault) {
+        when (action) {
+            is WaxAction.SavePressing -> savePressing(action.context, action.openVaultAfter)
+            is WaxAction.SeedSampleCrate -> viewModelScope.launch { bannerState.value = coordinator.seedSamples(action.context) }
+            is WaxAction.UpdateSearch -> searchState.value = action.query
+            is WaxAction.UpdateFilter -> filterState.value = action.verdict
+            is WaxAction.PinNowSpinning -> viewModelScope.launch {
+                dao.setNowSpinning(action.record.id)
+                coordinator.syncWidgetSnapshot(action.context)
+                bannerState.value = "Pinned '${action.record.albumTitle}' to Now Spinning Widget."
+            }
+            is WaxAction.RequestDelete -> pendingDeleteState.value = action.record
+            WaxAction.DismissDelete -> pendingDeleteState.value = null
+            is WaxAction.ConfirmDelete -> confirmDelete(action.context)
+            WaxAction.ExportCsv -> exportCsv()
+            WaxAction.PreviewPlainText -> viewModelScope.launch {
+                val txt = coordinator.exportPlainText()
+                exportArtifactsState.update { it.copy(third = txt) }
+            }
+            WaxAction.DismissPlainText -> exportArtifactsState.update { it.copy(third = null) }
+            WaxAction.GeneratePdf -> generateProPdf()
+            WaxAction.ClearExportUris -> exportArtifactsState.update { Triple(null, null, it.third) }
+            is WaxAction.ImportCsv -> importCsv(action.csvText, action.context)
+        }
+    }
+
+    private fun handleSettings(action: WaxAction.Settings) {
+        when (action) {
+            is WaxAction.LaunchPurchase -> billingRepository.launchPurchase(action.activity, action.productId)
+            WaxAction.RestorePurchases -> billingRepository.restorePurchases()
+            is WaxAction.ToggleDebugPro -> billingRepository.setDebugProPreview(action.enabled)
+            is WaxAction.ToggleDynamicColor -> viewModelScope.launch { preferencesStore.setUseDynamicColor(action.enabled) }
+            is WaxAction.SignInGoogle -> viewModelScope.launch { cloudSyncRepository.signInWithGoogle(action.context) }
+            WaxAction.SignOutCloud -> viewModelScope.launch { cloudSyncRepository.signOut() }
+            is WaxAction.SyncCloud -> syncCloud(action.context)
+            is WaxAction.RefreshWidget -> viewModelScope.launch {
+                coordinator.syncWidgetSnapshot(action.context)
+                bannerState.value = "Refreshed Now Spinning home widget."
+            }
+            WaxAction.ClearBanner -> {
+                bannerState.value = null
+                billingRepository.clearStatusMessage()
+                cloudSyncRepository.clearStatusMessage()
+            }
+        }
+    }
+
+    private fun matchesQuery(rec: CrateRecord, q: String): Boolean =
+        rec.artist.contains(q, ignoreCase = true) ||
+            rec.albumTitle.contains(q, ignoreCase = true) ||
+            rec.catalogNumber.contains(q, ignoreCase = true) ||
+            rec.sideAMatrix.contains(q, ignoreCase = true) ||
+            rec.pressingPlant.contains(q, ignoreCase = true)
+
     private fun updateSideInput(sideA: String?, sideB: String?) {
         deckState.update { cur ->
             val a = sideA ?: cur.sideAInput
@@ -247,39 +302,11 @@ class WaxMatrixViewModel(
         }
     }
 
-    private fun selectRing(ring: PressingRingProfile) {
-        deckState.update { cur ->
-            cur.copy(selectedRing = ring, parseResult = DeadwaxMatrixParser.parse(cur.sideAInput, cur.sideBInput, ring))
-        }
-        viewModelScope.launch { preferencesStore.setSelectedRingProfile(ring) }
-    }
-
-    private fun applyPreset(preset: WaxAction.ApplyPreset) {
-        deckState.value = MatrixDeckUiState(
-            artist = preset.artist,
-            albumTitle = preset.album,
-            sideAInput = preset.sideA,
-            sideBInput = preset.sideB,
-            selectedRing = preset.ring,
-            parseResult = DeadwaxMatrixParser.parse(preset.sideA, preset.sideB, preset.ring),
-        )
-        updateBaseMint(preset.baseMintUsd.toInt().toString())
-        bannerState.value = "Loaded pressing preset: ${preset.artist} — ${preset.album}"
-    }
-
     private fun updateBaseMint(raw: String) {
         val cleaned = raw.filter { it.isDigit() || it == '.' }.take(9)
         val parsed = cleaned.toDoubleOrNull() ?: 0.0
         labState.update { cur ->
             cur.copy(baseMintValueInput = cleaned, gradeResult = GoldmineGradingEngine.evaluate(cur.selectedDefects, parsed))
-        }
-    }
-
-    private fun toggleDefect(defect: VinylDefect) {
-        labState.update { cur ->
-            val next = cur.selectedDefects.toMutableSet().apply { if (!add(defect)) remove(defect) }
-            val baseVal = cur.baseMintValueInput.toDoubleOrNull() ?: 0.0
-            cur.copy(selectedDefects = next, gradeResult = GoldmineGradingEngine.evaluate(next, baseVal))
         }
     }
 
@@ -356,26 +383,9 @@ class WaxMatrixViewModel(
         viewModelScope.launch {
             dao.clearNowSpinning()
             dao.upsert(CrateRecordEntity.fromDomain(record))
-            syncWidgetSnapshot(context)
+            coordinator.syncWidgetSnapshot(context)
             bannerState.value = "Saved ${record.artist} — ${record.albumTitle} (${record.mediaGrade.code}) to Crate Vault."
             if (openVaultAfter) navState.value = WaxDestination.VAULT
-        }
-    }
-
-    private fun seedSampleCrate(context: Context?) {
-        viewModelScope.launch {
-            val samples = SamplePressingCatalog.defaultRecords(System.currentTimeMillis())
-            dao.upsertAll(samples.map { CrateRecordEntity.fromDomain(it) })
-            syncWidgetSnapshot(context)
-            bannerState.value = "Loaded 3 archival reference pressings into Crate Vault."
-        }
-    }
-
-    private fun pinNowSpinning(record: CrateRecord, context: Context?) {
-        viewModelScope.launch {
-            dao.setNowSpinning(record.id)
-            syncWidgetSnapshot(context)
-            bannerState.value = "Pinned '${record.albumTitle}' to Now Spinning Widget."
         }
     }
 
@@ -384,27 +394,19 @@ class WaxMatrixViewModel(
         pendingDeleteState.value = null
         viewModelScope.launch {
             dao.deleteById(target.id)
-            syncWidgetSnapshot(context)
+            coordinator.syncWidgetSnapshot(context)
             bannerState.value = "Removed '${target.albumTitle}' from Crate Vault."
         }
     }
 
     private fun exportCsv() {
         viewModelScope.launch {
-            val all = dao.getAllOnce().map { it.toDomain() }
-            pdfGenerator.writeCsvExportFile(all).onSuccess { uri ->
+            coordinator.exportCsv().onSuccess { uri ->
                 exportArtifactsState.update { it.copy(second = uri) }
-                bannerState.value = "CSV crate export ready (${all.size} pressings, formula-safe)."
+                bannerState.value = "CSV crate export ready (formula-safe)."
             }.onFailure { err ->
                 bannerState.value = "CSV export failed: ${err.localizedMessage}"
             }
-        }
-    }
-
-    private fun previewPlainText() {
-        viewModelScope.launch {
-            val all = dao.getAllOnce().map { it.toDomain() }
-            exportArtifactsState.update { it.copy(third = CrateSanitizer.exportPlainText(all)) }
         }
     }
 
@@ -415,30 +417,23 @@ class WaxMatrixViewModel(
             return
         }
         viewModelScope.launch {
-            val all = dao.getAllOnce().map { it.toDomain() }
-            if (all.isEmpty()) {
-                bannerState.value = "Save at least one record in Crate Vault before generating an appraisal PDF."
-                return@launch
-            }
-            pdfGenerator.generateAppraisalPdf(all).onSuccess { uri ->
+            coordinator.generatePdf().onSuccess { (uri, count) ->
                 exportArtifactsState.update { it.copy(first = uri) }
-                bannerState.value = "Appraisal PDF generated (${all.size} pressings)."
+                bannerState.value = "Appraisal PDF generated ($count pressings)."
             }.onFailure { err ->
-                bannerState.value = "PDF generation failed: ${err.localizedMessage}"
+                bannerState.value = err.localizedMessage ?: "PDF generation failed."
             }
         }
     }
 
     private fun importCsv(csvText: String, context: Context?) {
         viewModelScope.launch {
-            CrateSanitizer.parseCsvImport(csvText).onSuccess { imported ->
-                if (imported.isEmpty()) {
-                    bannerState.value = "No valid vinyl records found in CSV import."
-                    return@onSuccess
+            coordinator.importCsv(csvText, context).onSuccess { count ->
+                bannerState.value = if (count == 0) {
+                    "No valid vinyl records found in CSV import."
+                } else {
+                    "Imported $count pressings into Crate Vault."
                 }
-                dao.upsertAll(imported.map { CrateRecordEntity.fromDomain(it) })
-                syncWidgetSnapshot(context)
-                bannerState.value = "Imported ${imported.size} pressings into Crate Vault."
             }.onFailure { err ->
                 bannerState.value = "Import rejected: ${err.localizedMessage}"
             }
@@ -450,42 +445,7 @@ class WaxMatrixViewModel(
             bannerState.value = "Pro Pass unlocks multi-device Cloud Firestore crate sync."
             return
         }
-        viewModelScope.launch {
-            val local = dao.getAllOnce().map { it.toDomain() }
-            cloudSyncRepository.syncCrate(local).onSuccess { merged ->
-                dao.upsertAll(merged.map { CrateRecordEntity.fromDomain(it) })
-                syncWidgetSnapshot(context)
-            }
-        }
-    }
-
-    private fun refreshWidget(context: Context) {
-        viewModelScope.launch {
-            syncWidgetSnapshot(context)
-            bannerState.value = "Refreshed Now Spinning home widget."
-        }
-    }
-
-    private fun clearBanner() {
-        bannerState.value = null
-        billingRepository.clearStatusMessage()
-        cloudSyncRepository.clearStatusMessage()
-    }
-
-    private suspend fun syncWidgetSnapshot(context: Context?) {
-        val all = dao.getAllOnce().map { it.toDomain() }
-        val summary = CrateValuationCalculator.summarize(all)
-        val pinned = all.firstOrNull { it.isNowSpinning } ?: all.firstOrNull()
-        val title = if (pinned != null) "${pinned.artist} — ${pinned.albumTitle}" else "No record pinned"
-        val meta = if (pinned != null) {
-            "${pinned.mediaGrade.code}/${pinned.sleeveGrade.code} · ${pinned.pressingVerdict.displayTitle} · \$${
-                String.format(Locale.US, "%.2f", pinned.estimatedValueUsd)
-            }"
-        } else {
-            "Decode a deadwax matrix to pin"
-        }
-        preferencesStore.updateWidgetSnapshot(title, meta, summary.totalValueUsd, summary.recordCount)
-        if (context != null) runCatching { NowSpinningGlanceWidget().updateAll(context) }
+        viewModelScope.launch { coordinator.syncCloud(context) }
     }
 
     private data class TopSnapshot(
