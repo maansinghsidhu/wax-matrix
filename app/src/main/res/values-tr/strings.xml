@@ -77,9 +77,9 @@
     <string name="pro_status_free">Ücretsiz Sürüm — Sınırsız çevrimdışı matriks çözme ve Goldmine.</string>
     <string name="billing_pending_notice">Google Play satın alımı onay bekliyor.</string>
     <string name="btn_restore_purchases">Satın Alımları Geri Yükle</string>
-    <string name="btn_refresh_widget">Widget'ı Yenile</string>
+    <string name="btn_refresh_widget">Widget\'ı Yenile</string>
     <string name="debug_pro_title">Hata Ayıkla / Pro Önizlemeyi Test Et</string>
-    <string name="debug_pro_subtitle">QA için yapay zeka okuyucuyu ve PDF'i çevrimdışı test edin.</string>
+    <string name="debug_pro_subtitle">QA için yapay zeka okuyucuyu ve PDF\'i çevrimdışı test edin.</string>
     <string name="dynamic_color_title">Material You Dinamik Renk</string>
     <string name="dynamic_color_subtitle">Duvar kağıdı renkleriyle tema paletini değiştir (Android 12+).</string>
     <string name="cloud_sync_title">Kasa Bulut Eşitleme (Pro)</string>
