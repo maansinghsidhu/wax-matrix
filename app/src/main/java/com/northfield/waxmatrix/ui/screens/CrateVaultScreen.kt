@@ -58,7 +58,6 @@ fun CrateVaultScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val context = LocalContext.current
     val importCsvLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
